@@ -14,7 +14,8 @@ import {
   User, 
   LogOut, 
   ChevronDown,
-  CheckCircle2
+  CheckCircle2,
+  Plus
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -166,10 +167,13 @@ export default function Dashboard() {
       <main className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-[28px] md:text-[32px] font-serif font-normal text-foreground tracking-tight">Security Overview</h1>
-            <p className="text-[14px] text-muted-foreground mt-1">Autonomous security posture and threat intelligence monitoring.</p>
+            <p className="mb-2 font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+              Sentinel / Command Center
+            </p>
+            <h1 className="font-serif text-[34px] font-normal leading-[1.1] tracking-tight text-foreground">Security Overview</h1>
+            <p className="mt-2 text-[14px] text-muted-foreground">Autonomous security posture and threat intelligence monitoring.</p>
           </div>
           <button 
             onClick={() => {
@@ -177,49 +181,58 @@ export default function Dashboard() {
               setScanError(null);
               setScanModalOpen(true);
             }}
-            className="bg-primary hover:bg-primary-hover text-primary-foreground rounded-full h-[36px] px-5 text-[14px] font-medium transition-all shadow-none flex items-center gap-1.5 cursor-pointer"
+            className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-5 text-[14px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
+            <Plus className="h-4 w-4" strokeWidth={2} />
             <span>New Scan</span>
           </button>
         </div>
 
         {/* Metrics Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
           
-          <div className="bg-card border border-border rounded-[12px] p-6 hover:border-primary/40 transition-all shadow-none">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-sans text-[13px] font-medium text-muted-foreground">Active Scans</h3>
-              <Activity className="h-4 w-4 text-primary" />
+          <div className="rounded-[16px] border border-border bg-card p-5 transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-sm">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h3 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Active Scans</h3>
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <Activity className="h-4 w-4" strokeWidth={1.75} />
+              </div>
             </div>
-            <div className="text-[32px] font-serif font-normal tracking-tight text-foreground mb-1 leading-none">{scans.filter(s => ['QUEUED', 'RECON', 'ATTACK'].includes(s.status)).length}</div>
-            <p className="text-[13px] text-muted-foreground">Running concurrently</p>
+            <div className="font-serif text-[34px] leading-none tracking-tight text-foreground tabular-nums">{scans.filter(s => ['QUEUED', 'RECON', 'ATTACK'].includes(s.status)).length}</div>
+            <p className="mt-2 text-[12px] text-muted-foreground">Running concurrently</p>
           </div>
 
-          <div className="bg-card border border-border rounded-[12px] p-6 hover:border-primary/40 transition-all shadow-none">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-sans text-[13px] font-medium text-muted-foreground">Critical Findings</h3>
-              <AlertTriangle className={`h-4 w-4 ${findings.filter(f => f.severity === 'critical' || f.severity === 'high').length > 0 ? 'text-destructive' : 'text-muted-foreground'}`} />
+          <div className="rounded-[16px] border border-border bg-card p-5 transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-sm">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h3 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Critical Findings</h3>
+              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${findings.filter(f => f.severity === 'critical' || f.severity === 'high').length > 0 ? 'bg-destructive/10 text-destructive' : 'bg-muted text-muted-foreground'}`}>
+                <AlertTriangle className="h-4 w-4" strokeWidth={1.75} />
+              </div>
             </div>
-            <div className="text-[32px] font-serif font-normal tracking-tight text-foreground mb-1 leading-none">{findings.filter(f => f.severity === 'critical' || f.severity === 'high').length}</div>
-            <p className="text-[13px] text-muted-foreground">High & Critical severity</p>
+            <div className="font-serif text-[34px] leading-none tracking-tight text-foreground tabular-nums">{findings.filter(f => f.severity === 'critical' || f.severity === 'high').length}</div>
+            <p className="mt-2 text-[12px] text-muted-foreground">High &amp; Critical severity</p>
           </div>
 
-          <div className="bg-card border border-border rounded-[12px] p-6 hover:border-primary/40 transition-all shadow-none">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-sans text-[13px] font-medium text-muted-foreground">Pending Reviews</h3>
-              <Clock className="h-4 w-4 text-[#d97706] dark:text-[#f59e0b]" />
+          <div className="rounded-[16px] border border-border bg-card p-5 transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-sm">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h3 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Pending Reviews</h3>
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-warning/10 text-warning">
+                <Clock className="h-4 w-4" strokeWidth={1.75} />
+              </div>
             </div>
-            <div className="text-[32px] font-serif font-normal tracking-tight text-foreground mb-1 leading-none">{findings.length}</div>
-            <p className="text-[13px] text-muted-foreground">Awaiting validation</p>
+            <div className="font-serif text-[34px] leading-none tracking-tight text-foreground tabular-nums">{findings.length}</div>
+            <p className="mt-2 text-[12px] text-muted-foreground">Awaiting validation</p>
           </div>
 
-          <div className="bg-card border border-border rounded-[12px] p-6 hover:border-primary/40 transition-all shadow-none">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-sans text-[13px] font-medium text-muted-foreground">Verified Issues</h3>
-              <FileText className="h-4 w-4 text-muted-foreground" />
+          <div className="rounded-[16px] border border-border bg-card p-5 transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-sm">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h3 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Verified Issues</h3>
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-success/10 text-success">
+                <FileText className="h-4 w-4" strokeWidth={1.75} />
+              </div>
             </div>
-            <div className="text-[32px] font-serif font-normal tracking-tight text-foreground mb-1 leading-none">{confirmedFindings.filter(f => f.confirmed).length}</div>
-            <p className="text-[13px] text-muted-foreground">Confirmed vulnerabilities</p>
+            <div className="font-serif text-[34px] leading-none tracking-tight text-foreground tabular-nums">{confirmedFindings.filter(f => f.confirmed).length}</div>
+            <p className="mt-2 text-[12px] text-muted-foreground">Confirmed vulnerabilities</p>
           </div>
         </div>
 
@@ -227,60 +240,75 @@ export default function Dashboard() {
         <div className="grid gap-8 md:grid-cols-2">
           
           {/* Active Scans Table */}
-          <div className="bg-card border border-border rounded-[12px] overflow-hidden shadow-none">
-            <div className="px-6 py-4 border-b border-border bg-card">
-              <h3 className="text-[18px] font-serif font-bold tracking-tight text-foreground">Active Scans</h3>
+          <div className="overflow-hidden rounded-[16px] border border-border bg-card">
+            <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
+              <h3 className="font-serif text-[18px] font-normal tracking-tight text-foreground">Active Scans</h3>
+              <span className="font-mono text-[12px] tabular-nums text-muted-foreground">{scans.length} tracked</span>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-[14px]">
+              <table className="w-full text-left text-[13px]">
                 <thead>
-                  <tr className="border-b border-border text-muted-foreground bg-[#faf9f6]/70 dark:bg-[#1f1e1c]/70 text-[12px] font-medium font-sans">
-                    <th className="px-6 py-3">Scan ID</th>
-                    <th className="px-6 py-3">Target</th>
-                    <th className="px-6 py-3">Status</th>
-                    <th className="px-6 py-3 text-right">Actions</th>
+                  <tr className="border-b border-border bg-muted/40">
+                    <th className="px-4 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Target</th>
+                    <th className="w-[132px] px-3 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Status</th>
+                    <th className="w-[92px] px-3 py-3 text-right font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border text-muted-foreground">
+                <tbody className="divide-y divide-border text-[13px] text-muted-foreground">
                   {scans.length === 0 && (
-                    <tr><td colSpan={4} className="px-6 py-8 text-center text-muted-foreground text-[13px]">No active scans found.</td></tr>
+                    <tr>
+                      <td colSpan={3} className="px-6 py-12">
+                        <div className="flex flex-col items-center justify-center text-center">
+                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                            <Activity className="h-4 w-4" strokeWidth={1.75} />
+                          </div>
+                          <p className="mt-3 text-[13px] font-medium text-foreground">No scans to display</p>
+                          <p className="mt-1 max-w-[260px] text-[12px] leading-relaxed text-muted-foreground">Launch a scan to see live reconnaissance activity here.</p>
+                        </div>
+                      </td>
+                    </tr>
                   )}
                   {scans.map((scan) => {
                     const resolved = resolveScanTarget(scan);
                     const domainName = resolved.display;
 
                     return (
-                      <tr key={scan.id} className="hover:bg-accent/40 transition-colors">
-                        <td className="px-6 py-4 font-mono text-[12px] text-muted-foreground" title={scan.id}>{scan.id.substring(0, 8)}...</td>
-                        <td className="px-6 py-4 font-medium text-foreground">{domainName}</td>
-                        <td className="px-6 py-4">
-                          <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono border ${
-                            scan.status === 'FAILED' ? 'bg-destructive/10 border-destructive/30 text-destructive' :
-                            scan.status === 'QUEUED' ? 'bg-secondary border-border text-muted-foreground' :
-                            scan.status === 'COMPLETED' ? 'bg-[#788c5d]/10 dark:bg-[#8ca36f]/10 border-[#788c5d]/30 dark:border-[#8ca36f]/30 text-[#788c5d] dark:text-[#8ca36f]' :
-                            scan.status === 'SECRETS' || scan.status === 'SECRET_SCAN' ? 'bg-primary/10 border-primary/30 text-primary' :
-                            'bg-[#d97706]/10 border-[#d97706]/30 text-[#d97706] dark:text-[#f59e0b]'
+                      <tr key={scan.id} className="transition-colors hover:bg-accent/40">
+                        <td className="px-4 py-3.5">
+                          <div className="max-w-[240px] truncate font-medium text-foreground" title={domainName}>{domainName}</div>
+                          <div className="mt-0.5 font-mono text-[10.5px] text-muted-foreground" title={scan.id}>{scan.id.substring(0, 8)}…</div>
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3.5">
+                          <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wide ${
+                            scan.status === 'FAILED' ? 'border-destructive/20 bg-destructive/10 text-destructive' :
+                            scan.status === 'QUEUED' ? 'border-border bg-secondary text-muted-foreground' :
+                            scan.status === 'COMPLETED' ? 'border-success/20 bg-success/10 text-success' :
+                            scan.status === 'SECRETS' || scan.status === 'SECRET_SCAN' ? 'border-primary/20 bg-primary/10 text-primary' :
+                            'border-warning/20 bg-warning/10 text-warning'
                           }`}>
+                            <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
                             {scan.status || 'QUEUED'}
                           </span>
                         </td>
-                        <td className="px-6 py-4 text-right flex items-center justify-end gap-2">
-                          <Link 
-                            href={`/scans/${scan.id}`}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-card hover:bg-muted text-[12px] font-mono text-foreground border border-border transition-all"
-                            title="Live Scan Console"
-                          >
-                            <Activity className="h-3 w-3 text-primary" />
-                            <span>Console</span>
-                          </Link>
-                          <Link 
-                            href={`/reports/${scan.id}`}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-card hover:bg-muted text-[12px] font-mono text-muted-foreground hover:text-foreground border border-border transition-all"
-                            title="Audit Report"
-                          >
-                            <FileText className="h-3 w-3" />
-                            <span>Report</span>
-                          </Link>
+                        <td className="px-3 py-3.5">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Link
+                              href={`/scans/${scan.id}`}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-[8px] border border-border bg-card text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                              title="Live Scan Console"
+                              aria-label="Live Scan Console"
+                            >
+                              <Activity className="h-3.5 w-3.5 text-primary" />
+                            </Link>
+                            <Link
+                              href={`/reports/${scan.id}`}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-[8px] border border-border bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                              title="Audit Report"
+                              aria-label="Audit Report"
+                            >
+                              <FileText className="h-3.5 w-3.5" />
+                            </Link>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -291,46 +319,58 @@ export default function Dashboard() {
           </div>
 
           {/* Discovered Technologies */}
-          <div className="bg-card border border-border rounded-[12px] overflow-hidden shadow-none">
-            <div className="px-6 py-4 border-b border-border bg-card">
-              <h3 className="text-[18px] font-serif font-bold tracking-tight text-foreground">Discovered Technologies</h3>
+          <div className="overflow-hidden rounded-[16px] border border-border bg-card">
+            <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
+              <h3 className="font-serif text-[18px] font-normal tracking-tight text-foreground">Discovered Technologies</h3>
+              <span className="font-mono text-[12px] tabular-nums text-muted-foreground">{techFindings.length} discovered</span>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-[14px]">
+              <table className="w-full text-left text-[13px]">
                 <thead>
-                  <tr className="border-b border-border text-muted-foreground bg-[#faf9f6]/70 dark:bg-[#1f1e1c]/70 text-[12px] font-medium font-sans">
-                    <th className="px-6 py-3">Tech ID</th>
-                    <th className="px-6 py-3">Technology</th>
-                    <th className="px-6 py-3">Confidence</th>
-                    <th className="px-6 py-3 text-right">Detected</th>
+                  <tr className="border-b border-border bg-muted/40">
+                    <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Tech ID</th>
+                    <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Technology</th>
+                    <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Confidence</th>
+                    <th className="px-6 py-3 text-right font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Detected</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border text-muted-foreground">
+                <tbody className="divide-y divide-border text-[13px] text-muted-foreground">
                   {techFindings.length === 0 && (
-                    <tr><td colSpan={4} className="px-6 py-8 text-center text-muted-foreground text-[13px]">No technologies discovered yet.</td></tr>
+                    <tr>
+                      <td colSpan={4} className="px-6 py-12">
+                        <div className="flex flex-col items-center justify-center text-center">
+                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                            <Search className="h-4 w-4" strokeWidth={1.75} />
+                          </div>
+                          <p className="mt-3 text-[13px] font-medium text-foreground">No technologies discovered</p>
+                          <p className="mt-1 max-w-[260px] text-[12px] leading-relaxed text-muted-foreground">Fingerprint data will appear after your first scan completes.</p>
+                        </div>
+                      </td>
+                    </tr>
                   )}
                   {(showAllTech ? techFindings : techFindings.slice(0, 5)).map((finding) => (
-                    <tr key={finding.id} className="hover:bg-accent/40 transition-colors">
-                      <td className="px-6 py-4 font-mono text-[12px] text-muted-foreground" title={finding.id}>{finding.id.toString().substring(0, 8)}...</td>
-                      <td className="px-6 py-4 font-mono text-[12px] font-medium text-foreground">{finding.technology}</td>
-                      <td className="px-6 py-4">
-                        <span className="text-[12px] font-mono text-foreground px-2 py-0.5 rounded-full bg-secondary border border-border">
+                    <tr key={finding.id} className="transition-colors hover:bg-accent/40">
+                      <td className="px-6 py-3.5 font-mono text-[12px] tabular-nums text-muted-foreground" title={finding.id}>{finding.id.toString().substring(0, 8)}...</td>
+                      <td className="px-6 py-3.5 font-mono text-[12px] font-medium text-foreground">{finding.technology}</td>
+                      <td className="px-6 py-3.5">
+                        <span className="inline-flex items-center rounded-[6px] border border-border bg-secondary px-1.5 py-0.5 font-mono text-[12px] tabular-nums text-foreground">
                           {finding.confidence}%
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-right text-[12px] text-muted-foreground">
+                      <td className="px-6 py-3.5 text-right text-[12px] tabular-nums text-muted-foreground">
                         {finding.created_at ? new Date(finding.created_at).toLocaleTimeString() : 'Just now'}
                       </td>
                     </tr>
                   ))}
                   {techFindings.length > 5 && (
                     <tr>
-                      <td colSpan={4} className="px-6 py-3 text-center border-t border-border bg-card hover:bg-muted/30">
+                      <td colSpan={4} className="border-t border-border px-6 py-3 text-center">
                         <button 
                           onClick={() => setShowAllTech(!showAllTech)}
-                          className="text-[12px] font-medium text-foreground hover:underline cursor-pointer"
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] px-2 py-1 text-[12px] font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                         >
                           {showAllTech ? 'Show Less' : `Show All (${techFindings.length})`}
+                          <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showAllTech ? 'rotate-180' : ''}`} />
                         </button>
                       </td>
                     </tr>
@@ -343,44 +383,55 @@ export default function Dashboard() {
         </div>
 
         {/* Candidate Findings Table */}
-        <div className="bg-card border border-border rounded-[12px] overflow-hidden shadow-none mt-8">
-          <div className="px-6 py-4 border-b border-border bg-card">
-            <h3 className="text-[18px] font-serif font-bold tracking-tight text-foreground">Candidate Findings (Nuclei Engine)</h3>
+        <div className="overflow-hidden rounded-[16px] border border-border bg-card">
+          <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
+            <h3 className="font-serif text-[18px] font-normal tracking-tight text-foreground">Candidate Findings (Nuclei Engine)</h3>
+            <span className="shrink-0 font-mono text-[12px] tabular-nums text-muted-foreground">{findings.length} results</span>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-[14px]">
+            <table className="w-full text-left text-[13px]">
               <thead>
-                <tr className="border-b border-border text-muted-foreground bg-[#faf9f6]/70 dark:bg-[#1f1e1c]/70 text-[12px] font-medium font-sans">
-                  <th className="px-6 py-3">Finding ID</th>
-                  <th className="px-6 py-3">Vulnerability</th>
-                  <th className="px-6 py-3">Severity</th>
-                  <th className="px-6 py-3">Reasoning</th>
-                  <th className="px-6 py-3 text-right">Discovered</th>
+                <tr className="border-b border-border bg-muted/40">
+                  <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Finding ID</th>
+                  <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Vulnerability</th>
+                  <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Severity</th>
+                  <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Reasoning</th>
+                  <th className="px-6 py-3 text-right font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Discovered</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border text-muted-foreground">
+              <tbody className="divide-y divide-border text-[13px] text-muted-foreground">
                 {findings.length === 0 && (
-                  <tr><td colSpan={5} className="px-6 py-8 text-center text-muted-foreground text-[13px]">No candidate findings yet.</td></tr>
+                  <tr>
+                    <td colSpan={5} className="px-6 py-12">
+                      <div className="flex flex-col items-center justify-center text-center">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                          <FileText className="h-4 w-4" strokeWidth={1.75} />
+                        </div>
+                        <p className="mt-3 text-[13px] font-medium text-foreground">No candidate findings</p>
+                        <p className="mt-1 max-w-[300px] text-[12px] leading-relaxed text-muted-foreground">Nuclei results will appear here once a scan surfaces potential issues.</p>
+                      </div>
+                    </td>
+                  </tr>
                 )}
                 {findings.map((finding) => (
-                  <tr key={finding.id} className="hover:bg-accent/40 transition-colors">
-                    <td className="px-6 py-4 font-mono text-[12px] text-muted-foreground" title={finding.id}>{finding.id.toString().substring(0, 8)}...</td>
-                    <td className="px-6 py-4 font-medium text-foreground">{finding.title}</td>
-                    <td className="px-6 py-4">
-                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono border ${
-                        finding.severity === 'critical' ? 'bg-destructive/10 border-destructive/30 text-destructive' :
-                        finding.severity === 'high' ? 'bg-[#ea580c]/10 border-[#ea580c]/30 text-[#ea580c]' :
-                        finding.severity === 'medium' ? 'bg-[#d97706]/10 border-[#d97706]/30 text-[#d97706] dark:text-[#f59e0b]' :
-                        finding.severity === 'low' ? 'bg-[#6a9bcc]/10 border-[#6a9bcc]/30 text-[#6a9bcc]' :
-                        'bg-secondary border-border text-muted-foreground'
+                  <tr key={finding.id} className="transition-colors hover:bg-accent/40">
+                    <td className="px-6 py-3.5 font-mono text-[12px] tabular-nums text-muted-foreground" title={finding.id}>{finding.id.toString().substring(0, 8)}...</td>
+                    <td className="px-6 py-3.5 font-medium text-foreground">{finding.title}</td>
+                    <td className="px-6 py-3.5">
+                      <span className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[12px] font-medium uppercase tracking-wide ${
+                        finding.severity === 'critical' ? 'border-destructive/20 bg-destructive/10 text-destructive' :
+                        finding.severity === 'high' ? 'border-primary/20 bg-primary/10 text-primary' :
+                        finding.severity === 'medium' ? 'border-warning/20 bg-warning/10 text-warning' :
+                        finding.severity === 'low' ? 'border-info/20 bg-info/10 text-info' :
+                        'border-border bg-secondary text-muted-foreground'
                       }`}>
                         {finding.severity.toUpperCase()}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-[12px] text-muted-foreground max-w-[300px] truncate" title={finding.reasoning}>
+                    <td className="max-w-[300px] truncate px-6 py-3.5 text-[12px] text-muted-foreground" title={finding.reasoning}>
                       {finding.reasoning}
                     </td>
-                    <td className="px-6 py-4 text-right text-[12px] text-muted-foreground">
+                    <td className="px-6 py-3.5 text-right text-[12px] tabular-nums text-muted-foreground">
                       {finding.created_at ? new Date(finding.created_at).toLocaleTimeString() : 'Just now'}
                     </td>
                   </tr>
@@ -391,58 +442,70 @@ export default function Dashboard() {
         </div>
 
         {/* AI Confirmed Findings Table */}
-        <div className="bg-card border border-border rounded-[12px] overflow-hidden shadow-none mt-8">
-          <div className="px-6 py-4 border-b border-border bg-card flex items-center justify-between">
-            <h3 className="text-[18px] font-serif font-bold tracking-tight text-foreground flex items-center gap-2">
-              <Shield className="h-4 w-4 text-primary" fill="currentColor" />
-              AI-assisted Verified Findings
-            </h3>
-            <span className="text-[12px] text-muted-foreground">Validated by Sentinel Triage</span>
+        <div className="overflow-hidden rounded-[16px] border border-border bg-card">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-6 py-4">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <Shield className="h-4 w-4" fill="currentColor" />
+              </div>
+              <h3 className="font-serif text-[18px] font-normal tracking-tight text-foreground">AI-assisted Verified Findings</h3>
+            </div>
+            <span className="font-mono text-[12px] text-muted-foreground">Validated by Sentinel Triage</span>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-[14px]">
+            <table className="w-full text-left text-[13px]">
               <thead>
-                <tr className="border-b border-border text-muted-foreground bg-[#faf9f6]/70 dark:bg-[#1f1e1c]/70 text-[12px] font-medium font-sans">
-                  <th className="px-6 py-3">Finding ID</th>
-                  <th className="px-6 py-3">Vulnerability</th>
-                  <th className="px-6 py-3">Severity</th>
-                  <th className="px-6 py-3">Status</th>
-                  <th className="px-6 py-3 text-right">Validated</th>
+                <tr className="border-b border-border bg-muted/40">
+                  <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Finding ID</th>
+                  <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Vulnerability</th>
+                  <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Severity</th>
+                  <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Status</th>
+                  <th className="px-6 py-3 text-right font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Validated</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border text-muted-foreground">
+              <tbody className="divide-y divide-border text-[13px] text-muted-foreground">
                 {confirmedFindings.length === 0 && (
-                  <tr><td colSpan={5} className="px-6 py-8 text-center text-muted-foreground text-[13px]">No findings verified yet.</td></tr>
+                  <tr>
+                    <td colSpan={5} className="px-6 py-12">
+                      <div className="flex flex-col items-center justify-center text-center">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                          <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
+                        </div>
+                        <p className="mt-3 text-[13px] font-medium text-foreground">No verified findings</p>
+                        <p className="mt-1 max-w-[300px] text-[12px] leading-relaxed text-muted-foreground">Sentinel Triage will list validated vulnerabilities here.</p>
+                      </div>
+                    </td>
+                  </tr>
                 )}
                 {confirmedFindings.map((finding) => (
-                  <tr key={finding.id} className="hover:bg-accent/40 transition-colors">
-                    <td className="px-6 py-4 font-mono text-[12px] text-muted-foreground" title={finding.id}>{finding.id.toString().substring(0, 8)}...</td>
-                    <td className="px-6 py-4 font-medium text-foreground">{finding.candidate_findings?.title || 'Unknown'}</td>
-                    <td className="px-6 py-4">
-                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono border ${
-                        finding.severity === 'critical' ? 'bg-destructive/10 border-destructive/30 text-destructive' :
-                        finding.severity === 'high' ? 'bg-[#ea580c]/10 border-[#ea580c]/30 text-[#ea580c]' :
-                        finding.severity === 'medium' ? 'bg-[#d97706]/10 border-[#d97706]/30 text-[#d97706] dark:text-[#f59e0b]' :
-                        finding.severity === 'low' ? 'bg-[#6a9bcc]/10 border-[#6a9bcc]/30 text-[#6a9bcc]' :
-                        'bg-secondary border-border text-muted-foreground'
+                  <tr key={finding.id} className="transition-colors hover:bg-accent/40">
+                    <td className="px-6 py-3.5 font-mono text-[12px] tabular-nums text-muted-foreground" title={finding.id}>{finding.id.toString().substring(0, 8)}...</td>
+                    <td className="px-6 py-3.5 font-medium text-foreground">{finding.candidate_findings?.title || 'Unknown'}</td>
+                    <td className="px-6 py-3.5">
+                      <span className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[12px] font-medium uppercase tracking-wide ${
+                        finding.severity === 'critical' ? 'border-destructive/20 bg-destructive/10 text-destructive' :
+                        finding.severity === 'high' ? 'border-primary/20 bg-primary/10 text-primary' :
+                        finding.severity === 'medium' ? 'border-warning/20 bg-warning/10 text-warning' :
+                        finding.severity === 'low' ? 'border-info/20 bg-info/10 text-info' :
+                        'border-border bg-secondary text-muted-foreground'
                       }`}>
                         {finding.severity.toUpperCase()}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-3.5">
                       {finding.confirmed ? (
-                        <span className="text-destructive font-medium flex items-center gap-1.5 text-[12px]">
-                          <div className="w-1.5 h-1.5 rounded-full bg-destructive"></div>
-                          VULNERABLE
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-destructive/20 bg-destructive/10 px-2 py-0.5 font-mono text-[12px] font-medium uppercase tracking-wide text-destructive">
+                          <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
+                          Vulnerable
                         </span>
                       ) : (
-                        <span className="text-[#788c5d] dark:text-[#8ca36f] font-medium flex items-center gap-1.5 text-[12px]">
-                          <div className="w-1.5 h-1.5 rounded-full bg-[#788c5d] dark:bg-[#8ca36f]"></div>
-                          FALSE POSITIVE
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-success/20 bg-success/10 px-2 py-0.5 font-mono text-[12px] font-medium uppercase tracking-wide text-success">
+                          <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
+                          False Positive
                         </span>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-right text-[12px] text-muted-foreground">
+                    <td className="px-6 py-3.5 text-right text-[12px] tabular-nums text-muted-foreground">
                       {finding.created_at ? new Date(finding.created_at).toLocaleTimeString() : 'Just now'}
                     </td>
                   </tr>
@@ -456,33 +519,33 @@ export default function Dashboard() {
 
       {/* Custom Scan Modal */}
       {scanModalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="w-full max-w-[440px] bg-card border border-border rounded-[16px] shadow-none p-6 relative">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="relative max-h-[calc(100vh-2rem)] w-full max-w-[440px] overflow-y-auto rounded-[16px] border border-border bg-card p-6 shadow-2xl shadow-black/10">
             <button 
               onClick={() => setScanModalOpen(false)}
-              className="absolute top-5 right-5 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              className="absolute right-4 top-4 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M18 6L6 18M6 6l12 12"/>
               </svg>
             </button>
             
-            <h2 className="text-[20px] font-serif font-medium text-foreground mb-1">Initiate Security Assessment</h2>
-            <p className="text-[13px] text-muted-foreground mb-5">
+            <h2 className="mb-1 pr-10 font-serif text-[20px] font-normal tracking-tight text-foreground">Initiate Security Assessment</h2>
+            <p className="mb-5 text-[13px] leading-relaxed text-muted-foreground">
               {scanType === 'web' 
                 ? 'Launch automated reconnaissance, fingerprinting, and vulnerability scanning.' 
                 : 'Clone repository and execute TruffleHog to detect leaked API keys, tokens, and credentials.'}
             </p>
 
             {/* Target Type Selector */}
-            <div className="grid grid-cols-2 gap-1.5 p-1 bg-secondary border border-border rounded-full mb-4">
+            <div className="mb-5 grid grid-cols-2 gap-1 rounded-[10px] border border-border bg-secondary p-1">
               <button
                 type="button"
                 onClick={() => setScanType('web')}
-                className={`py-1.5 text-[13px] font-medium rounded-full transition-all cursor-pointer ${
+                className={`cursor-pointer rounded-[8px] py-2 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
                   scanType === 'web'
-                    ? 'bg-card text-foreground shadow-xs border border-border'
-                    : 'text-muted-foreground hover:text-foreground'
+                    ? 'border border-border bg-card text-foreground shadow-sm'
+                    : 'border border-transparent text-muted-foreground hover:text-foreground'
                 }`}
               >
                 Web Application
@@ -490,14 +553,14 @@ export default function Dashboard() {
               <button
                 type="button"
                 onClick={() => setScanType('git')}
-                className={`py-1.5 text-[13px] font-medium rounded-full transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-[8px] py-2 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
                   scanType === 'git'
-                    ? 'bg-card text-foreground shadow-xs border border-border'
-                    : 'text-muted-foreground hover:text-foreground'
+                    ? 'border border-border bg-card text-foreground shadow-sm'
+                    : 'border border-transparent text-muted-foreground hover:text-foreground'
                 }`}
               >
                 <span>GitHub Repo</span>
-                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-secondary text-foreground border border-border font-mono">Secret</span>
+                <span className="rounded-full border border-border bg-secondary px-1.5 py-0.5 font-mono text-[12px] leading-none text-muted-foreground">Secret</span>
               </button>
             </div>
             
@@ -515,7 +578,7 @@ export default function Dashboard() {
                     if (scanError) setScanError(null);
                   }}
                   placeholder={scanType === 'web' ? 'e.g. testphp.vulnweb.com or app.example.com' : 'e.g. https://github.com/org/repo.git'}
-                  className="w-full h-[40px] px-3 bg-secondary/50 border border-border text-foreground text-[14px] rounded-[8px] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all placeholder:text-muted-foreground"
+                  className="h-10 w-full rounded-[8px] border border-border bg-secondary/50 px-3 text-[14px] text-foreground transition-all placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && scanTarget.trim() && !scanLoading) {
                       document.getElementById('start-scan-btn')?.click();
@@ -525,7 +588,7 @@ export default function Dashboard() {
               </div>
 
               {scanError && (
-                <div className="p-2.5 rounded-[8px] bg-destructive/10 border border-destructive/30 text-destructive text-[13px] flex items-center gap-2">
+                <div className="flex items-center gap-2 rounded-[8px] border border-destructive/20 bg-destructive/10 p-3 text-[13px] text-destructive">
                   <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />
                   <span>{scanError}</span>
                 </div>
@@ -535,7 +598,7 @@ export default function Dashboard() {
                 <button 
                   onClick={() => setScanModalOpen(false)}
                   disabled={scanLoading}
-                  className="px-4 h-[36px] text-[14px] font-medium text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 rounded-full cursor-pointer"
+                  className="h-10 cursor-pointer rounded-full px-4 text-[14px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -573,7 +636,7 @@ export default function Dashboard() {
                       setScanLoading(false);
                     }
                   }}
-                  className="bg-primary hover:bg-primary-hover text-primary-foreground rounded-full h-[36px] px-5 text-[14px] font-medium transition-all disabled:opacity-50 flex items-center cursor-pointer shadow-none"
+                  className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full bg-primary px-5 text-[14px] font-medium text-primary-foreground shadow-none transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-50"
                 >
                   {scanLoading ? (
                     <>

@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Shield } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { SentinelMark } from '@/components/SentinelMark';
 
 export default function UpdatePasswordPage() {
   const [password, setPassword] = useState('');
@@ -52,9 +52,7 @@ export default function UpdatePasswordPage() {
 
       {/* Header outside the card */}
       <div className="mb-8 flex flex-col items-center space-y-3 text-center">
-        <div className="h-10 w-10 rounded-[10px] bg-primary flex items-center justify-center text-primary-foreground">
-          <Shield className="h-5 w-5" fill="currentColor" />
-        </div>
+        <SentinelMark className="h-10 w-10 drop-shadow-[0_6px_16px_rgba(201,100,66,0.4)]" />
         <div className="space-y-1">
           <h1 className="text-[24px] font-serif font-medium tracking-tight text-foreground">
             Update Password

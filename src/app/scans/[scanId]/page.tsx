@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
-  Shield,
   Activity,
   AlertTriangle,
   CheckCircle2,
@@ -655,13 +654,13 @@ export default function ScanConsolePage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center font-sans">
-        <div className="flex flex-col items-center gap-4 p-8 rounded-[6px] bg-card border border-border shadow-none">
-          <div className="h-10 w-10 rounded-full bg-secondary border border-border flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4 p-8 rounded-2xl bg-card border border-border shadow-none">
+          <div className="h-11 w-11 rounded-full bg-secondary border border-border flex items-center justify-center">
             <Activity className="h-5 w-5 text-primary animate-spin" />
           </div>
           <div className="text-center">
-            <h2 className="text-[15px] font-semibold text-foreground">Connecting to Sentinel Console</h2>
-            <p className="text-[13px] text-muted-foreground mt-1">Initializing event stream & pipeline telemetry...</p>
+            <h2 className="text-[15px] font-sans font-medium text-foreground">Connecting to Sentinel Console</h2>
+            <p className="text-[12px] text-muted-foreground mt-1 font-mono">Initializing event stream &amp; pipeline telemetry...</p>
           </div>
         </div>
       </div>
@@ -675,28 +674,28 @@ export default function ScanConsolePage() {
         <div className="max-w-4xl mx-auto">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-[13px] text-muted-foreground hover:text-foreground mb-6 transition-colors"
+            className="inline-flex items-center gap-2 text-[12px] font-mono text-muted-foreground hover:text-foreground mb-6 transition-colors"
           >
             <ArrowLeft className="h-4 w-4" /> Back to Dashboard
           </Link>
-          <div className="p-8 bg-card border border-destructive/20 rounded-[6px] text-center shadow-none">
+          <div className="p-8 bg-card border border-border rounded-2xl text-center shadow-none">
             <div className="h-12 w-12 rounded-full bg-destructive/10 border border-destructive/20 flex items-center justify-center mx-auto mb-4">
               <AlertTriangle className="h-6 w-6 text-destructive" />
             </div>
-            <h2 className="text-[20px] font-semibold text-foreground">Scan Not Found</h2>
-            <p className="text-[14px] text-muted-foreground mt-2 max-w-md mx-auto">
+            <h2 className="text-[20px] font-sans font-medium text-foreground">Scan Not Found</h2>
+            <p className="text-[13px] text-muted-foreground mt-2 max-w-md mx-auto leading-relaxed">
               {error || 'Unable to locate the active scan session. It may have expired or been removed.'}
             </p>
             <div className="mt-6 flex justify-center gap-3">
               <button
                 onClick={() => fetchScanData(true)}
-                className="px-4 py-2 bg-card hover:bg-secondary text-foreground text-[13px] font-medium rounded-full border border-border transition-colors inline-flex items-center gap-2 cursor-pointer"
+                className="h-9 px-4 bg-card hover:bg-secondary text-foreground text-[13px] font-medium rounded-full border border-border transition-colors inline-flex items-center gap-2 cursor-pointer"
               >
                 <RefreshCw className="h-4 w-4" /> Retry Connection
               </button>
               <Link
                 href="/"
-                className="px-4 py-2 bg-primary hover:opacity-90 text-primary-foreground text-[13px] font-medium rounded-full transition-colors inline-flex items-center gap-2"
+                className="h-9 px-4 bg-primary hover:bg-primary-hover text-primary-foreground text-[13px] font-medium rounded-full transition-colors inline-flex items-center gap-2"
               >
                 Return to Dashboard
               </Link>
@@ -716,24 +715,26 @@ export default function ScanConsolePage() {
   // Status Badge Rendering Helper
   const renderStatusBadge = (statusStr: string) => {
     const s = (statusStr || 'QUEUED').toUpperCase();
+    const base =
+      'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-medium uppercase tracking-wide border';
     switch (s) {
       case 'COMPLETED':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-[4px] text-[11px] font-mono font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+          <span className={`${base} bg-success/10 text-success border-success/25`}>
             <CheckCircle2 className="h-3 w-3" />
             COMPLETED
           </span>
         );
       case 'FAILED':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-[4px] text-[11px] font-mono font-medium bg-destructive/10 text-destructive border border-destructive/20">
+          <span className={`${base} bg-destructive/10 text-destructive border-destructive/25`}>
             <XCircle className="h-3 w-3" />
             FAILED
           </span>
         );
       case 'CANCELLED':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-[4px] text-[11px] font-mono font-medium bg-secondary text-muted-foreground border border-border">
+          <span className={`${base} bg-muted text-muted-foreground border-border`}>
             <StopCircle className="h-3 w-3" />
             CANCELLED
           </span>
@@ -741,59 +742,61 @@ export default function ScanConsolePage() {
       case 'PATCHING':
       case 'PATCH':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-[4px] text-[11px] font-mono font-medium bg-primary/10 text-primary border border-primary/20">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+          <span className={`${base} bg-primary/10 text-primary border-primary/25`}>
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60"></span>
+              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-primary"></span>
             </span>
             AUTO-PATCHER
           </span>
         );
       case 'QUEUED':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-[4px] text-[11px] font-mono font-medium bg-secondary text-muted-foreground border border-border">
+          <span className={`${base} bg-muted text-muted-foreground border-border`}>
             <Clock className="h-3 w-3" />
             QUEUED
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-[4px] text-[11px] font-mono font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-500 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
-            </span>
+          <span className={`${base} bg-primary/10 text-primary border-primary/25`}>
+            {isRunning && (
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60"></span>
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-primary"></span>
+              </span>
+            )}
             {s}
           </span>
         );
     }
   };
 
-  // Event Type Color Coding Helper
+  // Event Type Color Coding Helper (semantic tokens only)
   const getEventBadgeClass = (type: string) => {
     const t = type.toUpperCase();
     if (t.includes('FAILED') || t.includes('ERROR') || t.includes('CANCELLED')) {
-      return 'bg-red-500/15 text-red-400 border-red-500/30';
+      return 'bg-destructive/15 text-destructive border-destructive/30';
     }
     if (t.includes('COMPLETED') || t.includes('FINISHED')) {
-      return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
-    }
-    if (t.includes('RECON') || t.includes('KATANA') || t.includes('HTTPX')) {
-      return 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30';
+      return 'bg-success/15 text-success border-success/30';
     }
     if (t.includes('SECRET') || t.includes('TRUFFLEHOG')) {
-      return 'bg-purple-500/15 text-purple-300 border-purple-500/30';
+      return 'bg-warning/15 text-warning border-warning/30';
     }
     if (t.includes('ATTACK') || t.includes('NUCLEI')) {
-      return 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+      return 'bg-warning/10 text-warning border-warning/25';
+    }
+    if (t.includes('RECON') || t.includes('KATANA') || t.includes('HTTPX')) {
+      return 'bg-info/15 text-info border-info/30';
     }
     if (t.includes('VALIDATION') || t.includes('LLM_TRIAGE')) {
-      return 'bg-blue-500/15 text-blue-400 border-blue-500/30';
+      return 'bg-info/10 text-info border-info/25';
     }
     if (t.includes('PATCH') || t.includes('SANDBOX') || t.includes('PR_DISPATCHED')) {
-      return 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30';
+      return 'bg-primary/15 text-primary border-primary/30';
     }
-    return 'bg-zinc-800 text-zinc-300 border-zinc-700';
+    return 'bg-secondary text-muted-foreground border-border';
   };
 
   return (
@@ -802,49 +805,49 @@ export default function ScanConsolePage() {
       <Navbar />
 
       {/* 2. HEADER & BREADCRUMB */}
-      <div className="border-b border-border bg-card/50">
-        <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 py-5">
+      <div className="border-b border-border bg-card">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
           {/* Breadcrumbs */}
-          <div className="flex items-center gap-2 text-[12px] font-mono text-muted-foreground mb-3">
+          <div className="flex flex-wrap items-center gap-1.5 text-[12px] font-mono uppercase tracking-[0.08em] text-muted-foreground mb-4">
             <Link href="/" className="hover:text-foreground transition-colors">
               Dashboard
             </Link>
-            <ChevronRight className="h-3 w-3 text-muted-foreground" />
+            <ChevronRight className="h-3 w-3 text-border" aria-hidden />
             <Link href="/#scans" className="hover:text-foreground transition-colors">
               Scans
             </Link>
-            <ChevronRight className="h-3 w-3 text-muted-foreground" />
-            <span className="text-foreground font-mono font-medium">{scan.id.slice(0, 12)}...</span>
+            <ChevronRight className="h-3 w-3 text-border" aria-hidden />
+            <span className="text-foreground font-medium normal-case tracking-normal">{scan.id.slice(0, 12)}...</span>
           </div>
 
           {/* Main Console Header */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-start sm:items-center gap-4">
-              <div className="h-12 w-12 rounded-[12px] bg-secondary border border-border flex items-center justify-center shrink-0 shadow-none">
+              <div className="h-12 w-12 rounded-xl bg-secondary border border-border flex items-center justify-center shrink-0 shadow-none">
                 {scan.target_type === 'git' ? (
-                  <GitBranch className="h-6 w-6 text-foreground" />
+                  <GitBranch className="h-[22px] w-[22px] text-foreground" />
                 ) : (
-                  <Globe className="h-6 w-6 text-foreground" />
+                  <Globe className="h-[22px] w-[22px] text-foreground" />
                 )}
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h1 className="text-[22px] sm:text-[26px] font-serif font-medium text-foreground tracking-tight">
+                  <h1 className="text-[26px] sm:text-[28px] leading-tight font-serif font-medium text-foreground tracking-tight">
                     {formatTargetDisplay(scan.target)}
                   </h1>
                   <a
                     href={scan.base_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-muted-foreground hover:text-foreground transition-colors"
+                    className="text-muted-foreground hover:text-primary transition-colors"
                     title="Open target in new tab"
                   >
                     <ExternalLink className="h-4 w-4" />
                   </a>
 
                   {/* Target Type Badge */}
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium border bg-secondary text-muted-foreground border-border">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border bg-muted text-muted-foreground border-border">
                     {scan.target_type === 'git' ? (
                       <>
                         <GitBranch className="h-3 w-3" /> Git Repository
@@ -860,16 +863,16 @@ export default function ScanConsolePage() {
                   {renderStatusBadge(scan.status)}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-4 text-[12px] text-muted-foreground mt-1.5 font-mono">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-muted-foreground mt-2 font-mono">
                   <div className="flex items-center gap-1.5">
-                    <Clock className="h-3.5 w-3.5 text-foreground" />
-                    <span>Duration:</span>
-                    <span className="text-foreground font-medium">{durationText}</span>
+                    <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span>Duration</span>
+                    <span className="text-foreground font-medium tabular-nums">{durationText}</span>
                   </div>
-                  <span>•</span>
+                  <span className="text-border" aria-hidden>•</span>
                   <div>
-                    <span>Started:</span>{' '}
-                    <span className="text-foreground">
+                    <span>Started</span>{' '}
+                    <span className="text-foreground tabular-nums">
                       {scan.started_at
                         ? new Date(scan.started_at).toLocaleTimeString()
                         : data.events && data.events.length > 0
@@ -879,10 +882,10 @@ export default function ScanConsolePage() {
                   </div>
                   {scan.completed_at && (
                     <>
-                      <span>•</span>
+                      <span className="text-border" aria-hidden>•</span>
                       <div>
-                        <span>Completed:</span>{' '}
-                        <span className="text-foreground">
+                        <span>Completed</span>{' '}
+                        <span className="text-foreground tabular-nums">
                           {new Date(scan.completed_at).toLocaleTimeString()}
                         </span>
                       </div>
@@ -893,10 +896,10 @@ export default function ScanConsolePage() {
             </div>
 
             {/* Header Action Buttons */}
-            <div className="flex items-center gap-2.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">
               <button
                 onClick={() => fetchScanData(false)}
-                className="px-3.5 py-1.5 bg-card hover:bg-secondary text-foreground text-[12px] font-medium rounded-full border border-border transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-none"
+                className="h-9 px-4 bg-card hover:bg-secondary text-foreground text-[12px] font-medium rounded-full border border-border transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-none"
                 title="Refresh scan state"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
@@ -909,7 +912,7 @@ export default function ScanConsolePage() {
                     setCancelError(null);
                     setCancelModalOpen(true);
                   }}
-                  className="px-3.5 py-1.5 bg-destructive/10 hover:bg-destructive/20 text-destructive text-[12px] font-medium rounded-[6px] border border-destructive/20 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                  className="h-9 px-4 bg-card hover:bg-destructive/10 text-destructive text-[12px] font-medium rounded-full border border-destructive/25 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <StopCircle className="h-3.5 w-3.5" />
                   <span>Cancel Scan</span>
@@ -919,7 +922,7 @@ export default function ScanConsolePage() {
               {isCompleted && (
                 <Link
                   href={`/reports/${scanId}`}
-                  className="px-4 py-1.5 bg-primary hover:opacity-90 text-primary-foreground text-[13px] font-medium rounded-full transition-all shadow-none inline-flex items-center gap-2"
+                  className="h-9 px-4 bg-primary hover:bg-primary-hover text-primary-foreground text-[13px] font-medium rounded-full transition-colors shadow-none inline-flex items-center gap-2"
                 >
                   <FileText className="h-4 w-4" />
                   <span>View Final Report</span>
@@ -932,11 +935,11 @@ export default function ScanConsolePage() {
 
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
         {/* 3. VISUAL PIPELINE STEPPER */}
-        <div className="p-5 rounded-[12px] bg-card border border-border shadow-none">
-          <div className="flex items-center justify-between mb-4">
+        <div className="p-5 sm:p-6 rounded-2xl bg-card border border-border shadow-none">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-5 pb-4 border-b border-border">
             <div className="flex items-center gap-2">
               <Activity className="h-4 w-4 text-primary" />
-              <h2 className="text-[13px] font-sans font-medium text-foreground uppercase tracking-wider">
+              <h2 className="text-[12px] font-sans font-medium text-muted-foreground uppercase tracking-[0.14em]">
                 Autonomous Execution Pipeline
               </h2>
             </div>
@@ -952,49 +955,67 @@ export default function ScanConsolePage() {
               const isStepActive = step.state === 'active';
               const isStepFailed = step.state === 'failed';
 
-              let borderClass = 'border-border bg-secondary/50';
-              let badgeColor = 'bg-card text-muted-foreground border border-border';
+              let cardClass = 'border-border bg-muted/30';
+              let iconClass = 'bg-card text-muted-foreground border border-border';
+              let phaseClass = 'text-muted-foreground';
+              let stateClass = 'border-border bg-card text-muted-foreground';
+              let stateLabel = 'QUEUED';
 
               if (isStepCompleted) {
-                borderClass = 'border-emerald-500/30 bg-emerald-500/10';
-                badgeColor = 'bg-card text-emerald-600 dark:text-emerald-400 border border-emerald-500/20';
+                cardClass = 'border-success/25 bg-success/[0.06]';
+                iconClass = 'bg-success/10 text-success border border-success/25';
+                phaseClass = 'text-success';
+                stateClass = 'border-success/25 bg-success/10 text-success';
+                stateLabel = 'DONE';
               } else if (isStepActive) {
-                borderClass = 'border-primary bg-primary text-primary-foreground';
-                badgeColor = 'bg-card text-primary';
+                cardClass = 'border-primary/40 bg-primary/[0.06]';
+                iconClass = 'bg-primary text-primary-foreground border border-primary';
+                phaseClass = 'text-primary';
+                stateClass = 'border-primary/25 bg-primary/10 text-primary';
+                stateLabel = 'RUNNING';
               } else if (isStepFailed) {
-                borderClass = 'border-destructive/30 bg-destructive/10';
-                badgeColor = 'bg-card text-destructive border border-destructive/20';
+                cardClass = 'border-destructive/30 bg-destructive/[0.06]';
+                iconClass = 'bg-destructive/10 text-destructive border border-destructive/25';
+                phaseClass = 'text-destructive';
+                stateClass = 'border-destructive/25 bg-destructive/10 text-destructive';
+                stateLabel = 'FAILED';
               }
 
               return (
                 <div
                   key={step.key}
-                  className={`p-4 rounded-[10px] border transition-all duration-200 relative overflow-hidden ${borderClass}`}
+                  className={`relative rounded-xl border p-4 transition-colors duration-200 ${cardClass}`}
                 >
+                  {/* Connector rail between phases on wide screens */}
+                  {idx < pipelineSteps.length - 1 && (
+                    <span
+                      aria-hidden
+                      className="hidden lg:block absolute top-1/2 -right-4 h-px w-4 bg-border"
+                    />
+                  )}
+
                   {/* Top Step Number & Status Indicator */}
-                  <div className="flex items-center justify-between mb-2">
-                    <span className={`text-[10px] font-mono font-medium tracking-widest ${isStepActive ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <span className={`text-[10px] font-mono font-medium tracking-[0.18em] ${phaseClass}`}>
                       PHASE 0{idx + 1}
                     </span>
                     <span
-                      className={`text-[10px] font-mono font-medium px-2 py-0.5 rounded-full uppercase ${badgeColor}`}
+                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10px] font-mono font-medium uppercase tracking-wider ${stateClass}`}
                     >
-                      {isStepCompleted ? 'DONE' : isStepActive ? 'RUNNING' : isStepFailed ? 'FAILED' : 'QUEUED'}
+                      {isStepActive && (
+                        <span className="relative flex h-1.5 w-1.5">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60"></span>
+                          <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-primary"></span>
+                        </span>
+                      )}
+                      {stateLabel}
                     </span>
                   </div>
 
                   {/* Stage Title & Icon */}
-                  <div className="flex items-center gap-2.5 mt-1">
+                  <div className="flex items-center gap-2.5">
                     <div
-                      className={`h-8 w-8 rounded-full flex items-center justify-center ${
-                        isStepCompleted
-                          ? 'bg-card text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-                          : isStepActive
-                          ? 'bg-primary-foreground text-primary'
-                          : isStepFailed
-                          ? 'bg-card text-destructive border border-destructive/20'
-                          : 'bg-card text-muted-foreground border border-border'
-                      }`}
+                      className={`h-8 w-8 rounded-full flex items-center justify-center shrink-0 ${iconClass}`}
                     >
                       {isStepCompleted ? (
                         <Check className="h-4 w-4 stroke-[3]" />
@@ -1006,17 +1027,17 @@ export default function ScanConsolePage() {
                         <StepIcon className="h-4 w-4" />
                       )}
                     </div>
-                    <div>
-                      <h3 className={`text-[13px] font-medium leading-tight ${isStepActive ? 'text-primary-foreground' : 'text-foreground'}`}>
+                    <div className="min-w-0">
+                      <h3 className="text-[13px] font-sans font-medium leading-tight text-foreground">
                         {step.label}
                       </h3>
-                      <p className={`text-[11px] leading-tight mt-0.5 ${isStepActive ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>
+                      <p className="text-[10px] font-mono uppercase tracking-wider leading-tight mt-0.5 text-muted-foreground">
                         {step.shortLabel}
                       </p>
                     </div>
                   </div>
 
-                  <p className={`text-[11px] mt-2.5 line-clamp-2 ${isStepActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
+                  <p className="text-[12px] leading-relaxed mt-3 line-clamp-2 text-muted-foreground">
                     {step.description}
                   </p>
                 </div>
@@ -1028,36 +1049,36 @@ export default function ScanConsolePage() {
         {/* 4. MAIN CONTENT SPLIT: TERMINAL LOG STREAM + DISCOVERY TABS */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* LEFT: LIVE TERMINAL LOG STREAM (7 Cols) */}
-          <div className="lg:col-span-7 flex flex-col h-[640px] rounded-[12px] bg-[#121212] border border-[#333333] shadow-none overflow-hidden text-[#f2f2f2]">
+          <div className="dark lg:col-span-7 flex flex-col h-[640px] rounded-2xl bg-background border border-border shadow-none overflow-hidden text-foreground">
             {/* Terminal Header */}
-            <div className="p-3.5 bg-[#181818] border-b border-[#333333] flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
+            <div className="px-3.5 py-3 bg-card border-b border-border flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 {/* Traffic dots */}
-                <div className="flex items-center space-x-1.5">
-                  <div className="w-2.5 h-2.5 rounded-full bg-[#ef4444]/80"></div>
-                  <div className="w-2.5 h-2.5 rounded-full bg-[#d97706]/80"></div>
-                  <div className="w-2.5 h-2.5 rounded-full bg-[#788c5d]/80"></div>
+                <div className="flex items-center gap-1.5" aria-hidden>
+                  <span className="h-2.5 w-2.5 rounded-full bg-destructive/70"></span>
+                  <span className="h-2.5 w-2.5 rounded-full bg-warning/70"></span>
+                  <span className="h-2.5 w-2.5 rounded-full bg-success/70"></span>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <Terminal className="h-4 w-4 text-[#f2f2f2]" />
-                  <span className="text-[12px] font-mono font-medium text-[#f2f2f2] tracking-wider">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Terminal className="h-4 w-4 text-primary shrink-0" />
+                  <span className="text-[12px] font-mono font-medium text-foreground tracking-wide truncate">
                     CONSOLE LOG STREAM
                   </span>
-                  <span className="text-[10px] font-mono bg-[#222222] text-[#9e9e9e] px-2 py-0.5 rounded-full border border-[#333333]">
+                  <span className="text-[10px] font-mono bg-secondary text-muted-foreground px-2 py-0.5 rounded-full border border-border shrink-0 tabular-nums">
                     {filteredEvents.length} events
                   </span>
                 </div>
               </div>
 
               {/* Terminal Quick Actions */}
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1">
                 <button
                   onClick={() => setAutoScroll(!autoScroll)}
-                  className={`px-2.5 py-1 text-[11px] font-mono rounded-full border transition-colors cursor-pointer ${
+                  className={`h-7 px-2.5 text-[10px] font-mono uppercase tracking-wide rounded-full border transition-colors cursor-pointer ${
                     autoScroll
-                      ? 'bg-primary/20 text-primary border-primary/40'
-                      : 'bg-[#222222] text-[#9e9e9e] border-[#333333]'
+                      ? 'bg-primary/10 text-primary border-primary/30'
+                      : 'bg-secondary text-muted-foreground border-border hover:text-foreground'
                   }`}
                   title="Toggle automatic scroll down"
                 >
@@ -1066,11 +1087,11 @@ export default function ScanConsolePage() {
 
                 <button
                   onClick={handleCopyLogs}
-                  className="p-1.5 rounded-full hover:bg-[#222222] text-[#9e9e9e] hover:text-[#f2f2f2] transition-colors border border-transparent hover:border-[#333333] cursor-pointer"
+                  className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors border border-transparent hover:border-border cursor-pointer"
                   title="Copy logs to clipboard"
                 >
                   {copiedLog ? (
-                    <Check className="h-3.5 w-3.5 text-[#788c5d]" />
+                    <Check className="h-3.5 w-3.5 text-success" />
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
@@ -1078,7 +1099,7 @@ export default function ScanConsolePage() {
 
                 <button
                   onClick={handleDownloadLogs}
-                  className="p-1.5 rounded-full hover:bg-[#222222] text-[#9e9e9e] hover:text-[#f2f2f2] transition-colors border border-transparent hover:border-[#333333] cursor-pointer"
+                  className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors border border-transparent hover:border-border cursor-pointer"
                   title="Download log file"
                 >
                   <Download className="h-3.5 w-3.5" />
@@ -1086,7 +1107,7 @@ export default function ScanConsolePage() {
 
                 <button
                   onClick={() => setIsLogsCleared(!isLogsCleared)}
-                  className="p-1.5 rounded-full hover:bg-[#222222] text-[#9e9e9e] hover:text-[#ef4444] transition-colors border border-transparent hover:border-[#333333] cursor-pointer"
+                  className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-destructive transition-colors border border-transparent hover:border-border cursor-pointer"
                   title={isLogsCleared ? 'Restore log view' : 'Clear display view'}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -1095,16 +1116,16 @@ export default function ScanConsolePage() {
             </div>
 
             {/* Filter Bar */}
-            <div className="px-3 py-2 bg-[#121212] border-b border-[#333333] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+            <div className="px-3 py-2 bg-background border-b border-border flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
               <div className="flex items-center gap-1 overflow-x-auto py-0.5">
                 {['ALL', 'RECON', 'SECRETS', 'ATTACK', 'VALIDATE', 'PATCH', 'REPORT', 'ERRORS'].map((f) => (
                   <button
                     key={f}
                     onClick={() => setLogFilter(f)}
-                    className={`px-2.5 py-0.5 rounded-full transition-colors cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                       logFilter === f
-                        ? 'bg-primary text-primary-foreground font-semibold'
-                        : 'text-[#9e9e9e] hover:text-[#f2f2f2] hover:bg-[#222222]'
+                        ? 'bg-primary text-primary-foreground font-medium'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
                     }`}
                   >
                     {f}
@@ -1113,13 +1134,13 @@ export default function ScanConsolePage() {
               </div>
 
               <div className="relative w-44">
-                <Search className="h-3 w-3 absolute left-2.5 top-2 text-[#707070]" />
+                <Search className="h-3 w-3 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <input
                   type="text"
                   placeholder="Filter logs..."
                   value={logSearchQuery}
                   onChange={(e) => setLogSearchQuery(e.target.value)}
-                  className="w-full bg-[#181818] border border-[#333333] rounded-full pl-7 pr-3 py-1 text-[11px] text-[#f2f2f2] placeholder-[#8f8e87] focus:outline-none focus:border-primary/50"
+                  className="w-full h-7 bg-card border border-border rounded-md pl-7 pr-3 text-[11px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/60"
                 />
               </div>
             </div>
@@ -1127,15 +1148,17 @@ export default function ScanConsolePage() {
             {/* Terminal Body */}
             <div
               ref={terminalContainerRef}
-              className="flex-1 p-4 overflow-y-auto font-mono text-[12px] space-y-2 bg-[#121212]"
+              className="flex-1 p-4 overflow-y-auto font-mono text-[12px] leading-relaxed space-y-1.5 bg-background"
             >
               {filteredEvents.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-center text-[#666] py-12">
-                  <Terminal className="h-8 w-8 text-[#333] mb-2" />
-                  <p className="text-[13px] text-[#888]">
+                <div className="h-full flex flex-col items-center justify-center text-center text-muted-foreground py-12">
+                  <div className="h-10 w-10 rounded-full bg-secondary border border-border flex items-center justify-center mb-3">
+                    <Terminal className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                  <p className="text-[13px] text-foreground">
                     {isLogsCleared ? 'Display cleared by operator' : 'Awaiting incoming agent telemetry...'}
                   </p>
-                  <p className="text-[11px] text-[#555] mt-1">
+                  <p className="text-[12px] text-muted-foreground mt-1 max-w-xs">
                     {isLogsCleared
                       ? 'Click the trash icon to restore view.'
                       : 'Events from Katana, TruffleHog, Nuclei, and LLM Validator stream here.'}
@@ -1152,15 +1175,15 @@ export default function ScanConsolePage() {
                   return (
                     <div
                       key={evt.id}
-                      className="p-2 rounded hover:bg-[#1a1a1a] transition-colors border border-transparent hover:border-[#262626]"
+                      className="px-2 py-1.5 rounded-lg hover:bg-secondary/60 transition-colors border border-transparent hover:border-border"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-2 flex-wrap min-w-0">
-                          <span className="text-[#666] select-none text-[11px] shrink-0">
+                          <span className="text-muted-foreground/70 select-none text-[11px] shrink-0 tabular-nums">
                             [{timeFormatted}]
                           </span>
                           <span
-                            className={`px-2 py-0.2 rounded text-[10px] font-mono border uppercase tracking-wider ${getEventBadgeClass(
+                            className={`px-1.5 py-0.5 rounded border text-[10px] font-mono uppercase tracking-wide ${getEventBadgeClass(
                               evt.event_type
                             )}`}
                           >
@@ -1169,10 +1192,10 @@ export default function ScanConsolePage() {
                           {hasPayload ? (
                             <button
                               onClick={() => togglePayloadExpand(evt.id)}
-                              className="text-left text-[#b4b4b4] hover:text-white transition-colors truncate max-w-[280px] sm:max-w-[420px] flex items-center gap-1 cursor-pointer"
+                              className="text-left text-foreground/80 hover:text-foreground transition-colors truncate max-w-[280px] sm:max-w-[420px] flex items-center gap-1 cursor-pointer"
                               title="Click to view details"
                             >
-                              <span className="truncate text-[11px]">
+                              <span className="truncate text-[12px]">
                                 {typeof evt.payload === 'string'
                                   ? evt.payload
                                   : (evt.payload.target
@@ -1188,20 +1211,20 @@ export default function ScanConsolePage() {
                                       : JSON.stringify(evt.payload))}
                               </span>
                               {isExpanded ? (
-                                <ChevronDown className="h-3 w-3 shrink-0 text-[#898989]" />
+                                <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />
                               ) : (
-                                <ChevronRight className="h-3 w-3 shrink-0 text-[#898989]" />
+                                <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground" />
                               )}
                             </button>
                           ) : (
-                            <span className="text-[#888] italic text-[11px]">No payload</span>
+                            <span className="text-muted-foreground italic text-[12px]">No payload</span>
                           )}
                         </div>
                       </div>
 
                       {/* Expandable JSON payload details */}
                       {isExpanded && hasPayload && (
-                        <div className="mt-2 ml-20 p-2.5 rounded bg-[#181818] border border-[#2a2a2a] text-[11px] text-[#3ecf8e] overflow-x-auto">
+                        <div className="mt-2 ml-20 p-3 rounded-lg bg-card border border-border text-[12px] leading-relaxed text-success overflow-x-auto">
                           <pre>{JSON.stringify(evt.payload, null, 2)}</pre>
                         </div>
                       )}
@@ -1212,9 +1235,9 @@ export default function ScanConsolePage() {
 
               {/* Blinking Prompt Cursor */}
               {isRunning && (
-                <div className="flex items-center gap-2 pt-2 text-white text-[12px]">
-                  <span className="animate-pulse">❯</span>
-                  <span className="text-[#888] text-[11px] italic">Agent execution thread active...</span>
+                <div className="flex items-center gap-2 pt-2 text-[12px]">
+                  <span className="animate-pulse text-primary">❯</span>
+                  <span className="text-muted-foreground text-[12px] italic">Agent execution thread active...</span>
                 </div>
               )}
 
@@ -1223,59 +1246,81 @@ export default function ScanConsolePage() {
           </div>
 
           {/* RIGHT: DISCOVERY TABS / LIVE FEED (5 Cols) */}
-          <div className="lg:col-span-5 flex flex-col h-[640px] rounded-[12px] bg-card border border-border shadow-none overflow-hidden text-foreground">
+          <div className="lg:col-span-5 flex flex-col h-[640px] rounded-2xl bg-card border border-border shadow-none overflow-hidden text-foreground">
             {/* Discovery Tabs Navigation */}
-            <div className="p-2.5 bg-card border-b border-border flex items-center justify-between">
-              <div className="flex items-center space-x-1">
+            <div className="px-3 py-2.5 bg-card border-b border-border flex items-center justify-between gap-2">
+              <div className="flex items-center gap-0.5 rounded-lg bg-muted p-1">
                 <button
                   onClick={() => setActiveTab('urls')}
-                  className={`px-3 py-1 rounded-full text-[12px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
+                  className={`h-7 px-2.5 rounded-md text-[12px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer border ${
                     activeTab === 'urls'
-                      ? 'bg-card text-foreground border border-border shadow-none'
-                      : 'text-muted-foreground hover:text-foreground'
+                      ? 'bg-card text-foreground border-border'
+                      : 'text-muted-foreground hover:text-foreground border-transparent'
                   }`}
                 >
-                  <Globe className="h-3.5 w-3.5 text-foreground" />
+                  <Globe className="h-3.5 w-3.5" />
                   <span>URLs</span>
-                  <span className="text-[10px] font-mono bg-secondary px-1.5 py-0.2 rounded-full text-muted-foreground border border-border">
+                  <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded tabular-nums border ${
+                    activeTab === 'urls'
+                      ? 'bg-secondary text-foreground border-border'
+                      : 'bg-transparent text-muted-foreground border-transparent'
+                  }`}>
                     {discovered_urls.length}
                   </span>
                 </button>
 
                 <button
                   onClick={() => setActiveTab('techs')}
-                  className={`px-3 py-1 rounded-full text-[12px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
+                  className={`h-7 px-2.5 rounded-md text-[12px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer border ${
                     activeTab === 'techs'
-                      ? 'bg-card text-foreground border border-border shadow-none'
-                      : 'text-muted-foreground hover:text-foreground'
+                      ? 'bg-card text-foreground border-border'
+                      : 'text-muted-foreground hover:text-foreground border-transparent'
                   }`}
                 >
-                  <Layers className="h-3.5 w-3.5 text-foreground" />
+                  <Layers className="h-3.5 w-3.5" />
                   <span>Tech</span>
-                  <span className="text-[10px] font-mono bg-secondary px-1.5 py-0.2 rounded-full text-muted-foreground border border-border">
+                  <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded tabular-nums border ${
+                    activeTab === 'techs'
+                      ? 'bg-secondary text-foreground border-border'
+                      : 'bg-transparent text-muted-foreground border-transparent'
+                  }`}>
                     {discovered_technologies.length}
                   </span>
                 </button>
 
                 <button
                   onClick={() => setActiveTab('findings')}
-                  className={`px-3 py-1 rounded-full text-[12px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
+                  className={`h-7 px-2.5 rounded-md text-[12px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer border ${
                     activeTab === 'findings'
-                      ? 'bg-card text-foreground border border-border shadow-none'
-                      : 'text-muted-foreground hover:text-foreground'
+                      ? 'bg-card text-foreground border-border'
+                      : 'text-muted-foreground hover:text-foreground border-transparent'
                   }`}
                 >
-                  <AlertTriangle className="h-3.5 w-3.5 text-foreground" />
+                  <AlertTriangle className="h-3.5 w-3.5" />
                   <span>Findings</span>
-                  <span className="text-[10px] font-mono bg-secondary px-1.5 py-0.2 rounded-full text-muted-foreground border border-border">
+                  <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded tabular-nums border ${
+                    activeTab === 'findings'
+                      ? 'bg-secondary text-foreground border-border'
+                      : 'bg-transparent text-muted-foreground border-transparent'
+                  }`}>
                     {candidate_findings.length}
                   </span>
                 </button>
               </div>
 
-              <div className="text-[11px] font-mono text-muted-foreground pr-2">
-                Live Feed
-              </div>
+              {isRunning ? (
+                <span className="hidden sm:inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-success pr-1">
+                  <span className="relative flex h-1.5 w-1.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-60"></span>
+                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-success"></span>
+                  </span>
+                  Live
+                </span>
+              ) : (
+                <span className="hidden sm:inline text-[10px] font-mono uppercase tracking-wider text-muted-foreground pr-1">
+                  Feed
+                </span>
+              )}
             </div>
 
             {/* TAB 1: DISCOVERED URLS */}
@@ -1283,23 +1328,25 @@ export default function ScanConsolePage() {
               <div className="flex-1 flex flex-col min-h-0">
                 <div className="p-3 border-b border-border bg-card">
                   <div className="relative">
-                    <Search className="h-3.5 w-3.5 absolute left-3 top-2.5 text-muted-foreground" />
+                    <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <input
                       type="text"
                       placeholder="Search mapped endpoints..."
                       value={urlSearch}
                       onChange={(e) => setUrlSearch(e.target.value)}
-                      className="w-full bg-secondary border border-border rounded-full pl-8 pr-3 py-1 text-[12px] text-foreground placeholder-muted-foreground focus:outline-none focus:border-primary"
+                      className="w-full h-8 bg-muted border border-border rounded-lg pl-8 pr-3 text-[12px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/60"
                     />
                   </div>
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-3 space-y-2">
                   {filteredUrls.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-center text-muted-foreground py-12">
-                      <Globe className="h-8 w-8 text-muted-foreground opacity-40 mb-2" />
-                      <p className="text-[13px] text-muted-foreground">No mapped endpoints yet</p>
-                      <p className="text-[11px] text-muted-foreground mt-1">
+                    <div className="h-full flex flex-col items-center justify-center text-center py-12">
+                      <div className="h-10 w-10 rounded-full bg-muted border border-border flex items-center justify-center mb-3">
+                        <Globe className="h-4 w-4 text-muted-foreground" />
+                      </div>
+                      <p className="text-[13px] text-foreground">No mapped endpoints yet</p>
+                      <p className="text-[12px] text-muted-foreground mt-1 max-w-[220px]">
                         Katana crawler results will appear here in real-time.
                       </p>
                     </div>
@@ -1307,28 +1354,28 @@ export default function ScanConsolePage() {
                     filteredUrls.map((item) => (
                       <div
                         key={item.id}
-                        className="p-2.5 rounded-[8px] bg-secondary/40 border border-border hover:border-primary/40 transition-colors flex items-center justify-between gap-3 text-[12px]"
+                        className="p-2.5 rounded-xl bg-muted/30 border border-border hover:border-primary/40 hover:bg-muted/60 transition-colors flex items-center justify-between gap-3 text-[12px]"
                       >
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-mono font-medium px-2 py-0.2 rounded-full bg-secondary text-foreground border border-border">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-card text-foreground border border-border">
                               {item.method || 'GET'}
                             </span>
                             {item.status_code && (
                               <span
-                                className={`text-[10px] font-mono px-2 py-0.2 rounded-full ${
+                                className={`text-[10px] font-mono px-1.5 py-0.5 rounded border tabular-nums ${
                                   item.status_code >= 200 && item.status_code < 300
-                                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
+                                    ? 'bg-success/10 text-success border-success/25'
                                     : item.status_code >= 300 && item.status_code < 400
-                                    ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20'
-                                    : 'bg-secondary text-muted-foreground border border-border'
+                                    ? 'bg-info/10 text-info border-info/25'
+                                    : 'bg-muted text-muted-foreground border-border'
                                 }`}
                               >
                                 {item.status_code}
                               </span>
                             )}
                           </div>
-                          <p className="text-foreground font-mono text-[11px] truncate mt-1" title={item.url}>
+                          <p className="text-foreground/90 font-mono text-[12px] truncate mt-1.5" title={item.url}>
                             {item.url}
                           </p>
                         </div>
@@ -1336,7 +1383,8 @@ export default function ScanConsolePage() {
                           href={item.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+                          className="p-1.5 rounded-md text-muted-foreground hover:text-primary hover:bg-card transition-colors shrink-0"
+                          title="Open endpoint"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
                         </a>
@@ -1352,23 +1400,25 @@ export default function ScanConsolePage() {
               <div className="flex-1 flex flex-col min-h-0">
                 <div className="p-3 border-b border-border bg-card">
                   <div className="relative">
-                    <Search className="h-3.5 w-3.5 absolute left-3 top-2.5 text-muted-foreground" />
+                    <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <input
                       type="text"
                       placeholder="Search technologies..."
                       value={techSearch}
                       onChange={(e) => setTechSearch(e.target.value)}
-                      className="w-full bg-secondary border border-border rounded-full pl-8 pr-3 py-1 text-[12px] text-foreground placeholder-muted-foreground focus:outline-none focus:border-primary"
+                      className="w-full h-8 bg-muted border border-border rounded-lg pl-8 pr-3 text-[12px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/60"
                     />
                   </div>
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-3 space-y-2">
                   {filteredTechs.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-center text-muted-foreground py-12">
-                      <Layers className="h-8 w-8 text-muted-foreground opacity-40 mb-2" />
-                      <p className="text-[13px] text-muted-foreground">No technologies identified yet</p>
-                      <p className="text-[11px] text-muted-foreground mt-1">
+                    <div className="h-full flex flex-col items-center justify-center text-center py-12">
+                      <div className="h-10 w-10 rounded-full bg-muted border border-border flex items-center justify-center mb-3">
+                        <Layers className="h-4 w-4 text-muted-foreground" />
+                      </div>
+                      <p className="text-[13px] text-foreground">No technologies identified yet</p>
+                      <p className="text-[12px] text-muted-foreground mt-1 max-w-[220px]">
                         Httpx fingerprinting runs during reconnaissance.
                       </p>
                     </div>
@@ -1376,32 +1426,32 @@ export default function ScanConsolePage() {
                     filteredTechs.map((t) => (
                       <div
                         key={t.id}
-                        className="p-3 rounded-[8px] bg-secondary/40 border border-border hover:border-primary/40 transition-colors flex items-center justify-between"
+                        className="p-3 rounded-xl bg-muted/30 border border-border hover:border-primary/40 hover:bg-muted/60 transition-colors flex items-center justify-between gap-3"
                       >
-                        <div className="flex items-center gap-2.5">
-                          <div className="h-8 w-8 rounded-full bg-secondary border border-border flex items-center justify-center text-foreground">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="h-8 w-8 rounded-lg bg-card border border-border flex items-center justify-center text-muted-foreground shrink-0">
                             <Code2 className="h-4 w-4" />
                           </div>
-                          <div>
-                            <h4 className="text-[13px] font-medium text-foreground">
+                          <div className="min-w-0">
+                            <h4 className="text-[13px] font-sans font-medium text-foreground truncate">
                               {t.technology}
                             </h4>
                             {t.version ? (
-                              <p className="text-[11px] font-mono text-muted-foreground">
-                                Version: {t.version}
+                              <p className="text-[12px] font-mono text-muted-foreground truncate">
+                                v{t.version}
                               </p>
                             ) : (
-                              <p className="text-[11px] text-muted-foreground">Version undetected</p>
+                              <p className="text-[12px] text-muted-foreground">Version undetected</p>
                             )}
                           </div>
                         </div>
 
                         {t.confidence !== null && t.confidence !== undefined && (
-                          <div className="text-right">
-                            <span className="text-[11px] font-mono text-foreground font-medium">
+                          <div className="text-right shrink-0">
+                            <span className="text-[12px] font-mono text-foreground font-medium tabular-nums">
                               {Math.round(t.confidence * 100)}%
                             </span>
-                            <p className="text-[9px] text-muted-foreground uppercase">Confidence</p>
+                            <p className="text-[11px] text-muted-foreground uppercase tracking-wider">Confidence</p>
                           </div>
                         )}
                       </div>
@@ -1415,17 +1465,19 @@ export default function ScanConsolePage() {
             {activeTab === 'findings' && (
               <div className="flex-1 flex flex-col min-h-0">
                 {/* Severity Filter Header */}
-                <div className="p-2.5 border-b border-border bg-card flex items-center justify-between text-[11px]">
-                  <span className="text-muted-foreground font-mono">Filter Severity:</span>
-                  <div className="flex items-center gap-1 font-mono">
+                <div className="px-3 py-2 border-b border-border bg-card flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] text-muted-foreground font-mono uppercase tracking-wider">
+                    Filter Severity
+                  </span>
+                  <div className="flex items-center gap-0.5 font-mono rounded-lg bg-muted p-0.5">
                     {['ALL', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].map((sev) => (
                       <button
                         key={sev}
                         onClick={() => setFindingsSeverityFilter(sev)}
-                        className={`px-2.5 py-0.5 rounded-full transition-colors cursor-pointer ${
+                        className={`px-2 py-1 rounded-md text-[10px] uppercase tracking-wide border transition-colors cursor-pointer ${
                           findingsSeverityFilter === sev
-                            ? 'bg-primary text-primary-foreground font-semibold'
-                            : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
+                            ? 'bg-card text-foreground border-border font-medium'
+                            : 'text-muted-foreground hover:text-foreground border-transparent'
                         }`}
                       >
                         {sev}
@@ -1434,12 +1486,14 @@ export default function ScanConsolePage() {
                   </div>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-3 space-y-3">
+                <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
                   {candidateFindingsWithStatus.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-center text-muted-foreground py-12">
-                      <AlertCircle className="h-8 w-8 text-muted-foreground opacity-40 mb-2" />
-                      <p className="text-[13px] text-muted-foreground">No findings registered yet</p>
-                      <p className="text-[11px] text-muted-foreground mt-1">
+                    <div className="h-full flex flex-col items-center justify-center text-center py-12">
+                      <div className="h-10 w-10 rounded-full bg-muted border border-border flex items-center justify-center mb-3">
+                        <AlertCircle className="h-4 w-4 text-muted-foreground" />
+                      </div>
+                      <p className="text-[13px] text-foreground">No findings registered yet</p>
+                      <p className="text-[12px] text-muted-foreground mt-1 max-w-[220px]">
                         Nuclei and TruffleHog findings will populate here for AI validation.
                       </p>
                     </div>
@@ -1448,49 +1502,49 @@ export default function ScanConsolePage() {
                       const isExpanded = expandedFindings[item.id];
                       const sev = (item.severity || 'low').toLowerCase();
 
-                      let sevBadge = 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20';
-                      if (sev === 'critical') sevBadge = 'bg-destructive/10 text-destructive border border-destructive/20';
-                      if (sev === 'high') sevBadge = 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/20';
-                      if (sev === 'medium') sevBadge = 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20';
+                      let sevBadge = 'bg-muted text-muted-foreground border-border';
+                      if (sev === 'critical') sevBadge = 'bg-destructive/10 text-destructive border-destructive/25';
+                      if (sev === 'high') sevBadge = 'bg-warning/10 text-warning border-warning/25';
+                      if (sev === 'medium') sevBadge = 'bg-info/10 text-info border-info/25';
 
                       return (
                         <div
                           key={item.id}
-                          className="p-3.5 rounded-[6px] bg-secondary/40 border border-border hover:border-primary/40 transition-all"
+                          className="p-3.5 rounded-xl bg-muted/30 border border-border hover:border-primary/40 hover:bg-muted/60 transition-colors"
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               <span
-                                className={`text-[10px] font-mono font-medium px-2 py-0.2 rounded-full uppercase border ${sevBadge}`}
+                                className={`text-[10px] font-mono font-medium px-2 py-0.5 rounded-full uppercase tracking-wide border ${sevBadge}`}
                               >
                                 {item.severity}
                               </span>
 
                               {item.isConfirmed === true && (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.2 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-success/10 text-success border border-success/25">
                                   <Check className="h-3 w-3" /> VERIFIED
                                 </span>
                               )}
                               {item.isConfirmed === false && (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.2 rounded-full bg-secondary text-muted-foreground border border-border line-through">
+                                <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border line-through">
                                   FALSE POSITIVE
                                 </span>
                               )}
                               {item.isConfirmed === null && (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.2 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                                <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-warning/10 text-warning border border-warning/25">
                                   AI TRIAGE PENDING
                                 </span>
                               )}
                             </div>
 
                             {item.confidence !== null && item.confidence !== undefined && (
-                              <span className="text-[11px] font-mono text-muted-foreground">
+                              <span className="text-[10px] font-mono text-muted-foreground tabular-nums shrink-0">
                                 {Math.round(item.confidence * 100)}% conf
                               </span>
                             )}
                           </div>
 
-                          <h4 className="text-[13px] font-medium text-foreground mt-2">
+                          <h4 className="text-[13px] font-sans font-medium text-foreground leading-snug mt-2.5">
                             {item.title}
                           </h4>
 
@@ -1498,7 +1552,7 @@ export default function ScanConsolePage() {
                             <div className="mt-2">
                               <button
                                 onClick={() => toggleFindingExpand(item.id)}
-                                className="text-[11px] text-foreground hover:underline flex items-center gap-1 font-mono focus:outline-none cursor-pointer"
+                                className="text-[12px] text-muted-foreground hover:text-foreground flex items-center gap-1 font-mono focus:outline-none focus-visible:underline cursor-pointer transition-colors"
                               >
                                 {isExpanded ? 'Hide AI Reasoning' : 'View AI Rationale'}
                                 {isExpanded ? (
@@ -1509,7 +1563,7 @@ export default function ScanConsolePage() {
                               </button>
 
                               {isExpanded && (
-                                <div className="mt-2 p-2.5 rounded-[8px] bg-secondary border border-border text-[11px] text-muted-foreground font-sans leading-relaxed">
+                                <div className="mt-2 p-3 rounded-lg bg-muted border border-border text-[12px] text-muted-foreground font-sans leading-relaxed">
                                   {item.reasoning}
                                 </div>
                               )}
@@ -1527,30 +1581,30 @@ export default function ScanConsolePage() {
       </div>
 
       {/* 5. STICKY ACTION BAR */}
-      <div className="fixed bottom-0 left-0 right-0 border-t border-border bg-card/95 backdrop-blur-md z-40 py-3.5 px-4 sm:px-8">
+      <div className="fixed bottom-0 left-0 right-0 border-t border-border bg-card z-40 py-3.5 px-4 sm:px-8">
         <div className="mx-auto max-w-[1440px] flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-4 text-[12px] font-mono text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] font-mono text-muted-foreground">
             <Link
               href="/"
               className="hover:text-foreground transition-colors inline-flex items-center gap-1.5"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> Back to Scans
             </Link>
-            <span className="text-border">•</span>
+            <span className="text-border" aria-hidden>•</span>
             <div>
               Status: <span className="text-foreground font-medium">{scan.status}</span>
             </div>
-            <span className="text-border">•</span>
+            <span className="text-border" aria-hidden>•</span>
             <div>
-              Endpoints Mapped: <span className="text-foreground font-medium">{discovered_urls.length}</span>
+              Endpoints: <span className="text-foreground font-medium tabular-nums">{discovered_urls.length}</span>
             </div>
-            <span className="text-border">•</span>
+            <span className="text-border" aria-hidden>•</span>
             <div>
-              Findings: <span className="text-foreground font-medium">{candidate_findings.length}</span>
+              Findings: <span className="text-foreground font-medium tabular-nums">{candidate_findings.length}</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+          <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
             {isRunning && (
               <button
                 onClick={() => {
@@ -1558,9 +1612,9 @@ export default function ScanConsolePage() {
                   setCancelModalOpen(true);
                 }}
                 disabled={cancelling}
-                className="px-4 py-2 bg-card hover:bg-destructive/10 text-destructive text-[13px] font-medium rounded-[6px] border border-destructive/20 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-9 px-4 bg-card hover:bg-destructive/10 text-destructive text-[12px] font-medium rounded-full border border-destructive/25 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <StopCircle className="h-4 w-4" />
+                <StopCircle className="h-3.5 w-3.5" />
                 <span>Cancel Scan</span>
               </button>
             )}
@@ -1568,7 +1622,7 @@ export default function ScanConsolePage() {
             {isCompleted ? (
               <Link
                 href={`/reports/${scanId}`}
-                className="px-5 py-2 bg-primary hover:opacity-90 text-primary-foreground text-[13px] font-medium rounded-full transition-all shadow-none inline-flex items-center gap-2"
+                className="h-9 px-5 bg-primary hover:bg-primary-hover text-primary-foreground text-[13px] font-medium rounded-full transition-colors shadow-none inline-flex items-center gap-2"
               >
                 <FileText className="h-4 w-4" />
                 <span>View Final Report</span>
@@ -1576,7 +1630,7 @@ export default function ScanConsolePage() {
             ) : (
               <button
                 disabled
-                className="px-5 py-2 bg-secondary text-muted-foreground border border-border text-[13px] font-medium rounded-[6px] inline-flex items-center gap-2 cursor-not-allowed"
+                className="h-9 px-5 bg-muted text-muted-foreground border border-border text-[12px] font-medium rounded-full inline-flex items-center gap-2 cursor-not-allowed"
                 title="Final report available once scan pipeline finishes"
               >
                 <Activity className="h-4 w-4 animate-spin text-muted-foreground" />
@@ -1589,13 +1643,20 @@ export default function ScanConsolePage() {
 
       {/* 6. CANCEL CONFIRMATION MODAL */}
       {cancelModalOpen && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-card border border-border rounded-[6px] p-6 shadow-none">
-            <div className="flex items-center gap-3 text-destructive mb-3">
-              <div className="h-10 w-10 rounded-full bg-destructive/10 border border-destructive/20 flex items-center justify-center">
-                <AlertTriangle className="h-5 w-5" />
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-card border border-border rounded-2xl p-6 shadow-none">
+            <div className="flex items-start gap-3 mb-4">
+              <div className="h-10 w-10 rounded-xl bg-destructive/10 border border-destructive/20 flex items-center justify-center shrink-0">
+                <AlertTriangle className="h-5 w-5 text-destructive" />
               </div>
-              <h3 className="text-[17px] font-semibold text-foreground">Confirm Scan Cancellation</h3>
+              <div className="min-w-0">
+                <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
+                  Session Control
+                </p>
+                <h3 className="text-[16px] font-sans font-medium text-foreground leading-snug mt-0.5">
+                  Confirm Scan Cancellation
+                </h3>
+              </div>
             </div>
             <p className="text-[13px] text-muted-foreground leading-relaxed mb-6">
               Are you sure you want to stop the autonomous agents for{' '}
@@ -1603,26 +1664,26 @@ export default function ScanConsolePage() {
               will immediately halt crawler subtasks, tool executions, and LLM validation.
             </p>
             {cancelError && (
-              <div className="mb-4 p-3 rounded-[8px] bg-destructive/10 border border-destructive/20 text-destructive text-[13px] flex items-center gap-2">
+              <div className="mb-4 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-[12px] flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
                 <span>{cancelError}</span>
               </div>
             )}
-            <div className="flex items-center justify-end gap-3">
+            <div className="flex items-center justify-end gap-2.5">
               <button
                 onClick={() => {
                   setCancelModalOpen(false);
                   setCancelError(null);
                 }}
                 disabled={cancelling}
-                className="px-4 py-2 bg-card hover:bg-secondary text-foreground text-[13px] font-medium rounded-full border border-border transition-colors cursor-pointer"
+                className="h-9 px-4 bg-card hover:bg-secondary text-foreground text-[12px] font-medium rounded-full border border-border transition-colors cursor-pointer"
               >
                 Continue Scan
               </button>
               <button
                 onClick={handleCancelScan}
                 disabled={cancelling}
-                className="px-4 py-2 bg-destructive hover:opacity-90 text-white text-[13px] font-medium rounded-full transition-colors inline-flex items-center gap-2 cursor-pointer"
+                className="h-9 px-4 bg-card hover:bg-destructive/10 text-destructive text-[12px] font-medium rounded-full border border-destructive/40 transition-colors inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {cancelling ? (
                   <>

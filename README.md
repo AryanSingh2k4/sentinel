@@ -1,4 +1,8 @@
-# Sentinel 🛡️
+<p align="left">
+  <img src="public/brand/sentinel-mark.svg" width="48" height="48" alt="Sentinel mark" />
+</p>
+
+# Sentinel
 ### Autonomous AI-Assisted Security Pentesting & Repo Fixer Platform
 
 **Sentinel** is an autonomous security operations platform that unifies black-box Dynamic Application Security Testing (DAST), automated Git repository secret auditing, intelligent LLM false-positive triage, and automated code remediation. It bridges the gap between vulnerability discovery and remediation by synthesizing type-safe, sandbox-verified patches and dispatching GitHub Pull Requests automatically.

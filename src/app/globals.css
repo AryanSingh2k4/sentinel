@@ -122,9 +122,11 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "calt" 0, "rlig" 1, "ss11" 1;
+    text-rendering: optimizeLegibility;
   }
   html {
     @apply font-sans;
+    scroll-behavior: smooth;
   }
   h1, h2, h3, h4, .font-serif {
     font-family: var(--font-serif, "SentinelSerif"), "SentinelSerif", "Tiempos Headline", "Tiempos Text", Georgia, Cambria, serif;
@@ -172,5 +174,90 @@
 ::-moz-selection {
   background-color: var(--primary);
   color: var(--primary-foreground);
+}
+
+/* ---------- Restrained motion + editorial texture ---------- */
+
+@keyframes sentinel-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -10px, 0); }
+}
+
+@keyframes sentinel-float-slow {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -6px, 0); }
+}
+
+@keyframes sentinel-orbit {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes sentinel-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes sentinel-pulse-soft {
+  0%, 100% { opacity: 0.22; }
+  50% { opacity: 0.62; }
+}
+
+@keyframes sentinel-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-float {
+  animation: sentinel-float 7.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-float-slow {
+  animation: sentinel-float-slow 9s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-orbit {
+  animation: sentinel-orbit 32s linear infinite;
+}
+
+.animate-draw {
+  animation: sentinel-draw 2.8s cubic-bezier(0.2, 0, 0, 1) 0.25s forwards;
+}
+
+.animate-pulse-soft {
+  animation: sentinel-pulse-soft 3.8s ease-in-out infinite;
+}
+
+.animate-fade-up {
+  animation: sentinel-fade-up 0.75s cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.sentinel-dots {
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    color-mix(in srgb, var(--foreground) 9%, transparent) 1px,
+    transparent 0
+  );
+  background-size: 24px 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-float,
+  .animate-float-slow,
+  .animate-orbit,
+  .animate-draw,
+  .animate-pulse-soft,
+  .animate-fade-up {
+    animation: none !important;
+  }
 }
 

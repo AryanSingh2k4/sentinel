@@ -3,8 +3,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Shield, User, ChevronDown, LogOut } from 'lucide-react';
+import { User, ChevronDown, LogOut } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { SentinelMark } from '@/components/SentinelMark';
 import { createClient } from '@/lib/supabase/client';
 
 interface NavbarProps {
@@ -64,44 +65,42 @@ export function Navbar({ activeTab }: NavbarProps) {
       : 'none');
 
   return (
-    <nav className="border-b border-border bg-background sticky top-0 z-40 print:hidden">
+    <nav className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md print:hidden">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
         <div className="flex h-14 items-center justify-between">
           {/* Brand & Navigation Links */}
           <div className="flex items-center space-x-8">
             <Link href="/" className="flex items-center space-x-2.5">
-              <div className="h-8 w-8 rounded-[7px] bg-primary flex items-center justify-center text-primary-foreground shrink-0">
-                <Shield className="h-4.5 w-4.5" fill="currentColor" />
-              </div>
-              <span className="font-serif font-bold tracking-tight text-foreground text-[20px]">Sentinel</span>
+              <SentinelMark className="h-8 w-8 shrink-0 drop-shadow-[0_4px_10px_rgba(201,100,66,0.35)]" />
+              <span className="font-serif text-[20px] font-semibold tracking-tight text-foreground">Sentinel</span>
             </Link>
-            <div className="hidden md:flex space-x-7 text-[16px] font-serif font-bold">
+            <div className="hidden items-center gap-7 text-[13px] font-medium md:flex">
               <Link
                 href="/"
-                className={`py-[15px] transition-colors ${
+                className={`flex h-14 items-center border-b-2 transition-colors ${
                   currentTab === 'dashboard'
-                    ? 'text-foreground border-b-2 border-primary'
-                    : 'text-muted-foreground hover:text-foreground'
+                    ? 'border-primary text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
                 }`}
               >
                 Dashboard
               </Link>
               <Link
                 href="/github-scanner"
-                className={`py-[15px] transition-colors ${
+                className={`flex h-14 items-center border-b-2 transition-colors ${
                   currentTab === 'github-scanner'
-                    ? 'text-foreground border-b-2 border-primary'
-                    : 'text-muted-foreground hover:text-foreground'
+                    ? 'border-primary text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
                 }`}
               >
                 GitHub
               </Link>
               <Link
                 href="/reports"
-                className={`py-[15px] transition-colors ${
+                className={`flex h-14 items-center border-b-2 transition-colors ${
                   currentTab === 'reports'
-                    ? 'text-foreground border-b-2 border-primary'
-                    : 'text-muted-foreground hover:text-foreground'
+                    ? 'border-primary text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
                 }`}
               >
                 Reports
@@ -126,17 +125,17 @@ export function Navbar({ activeTab }: NavbarProps) {
               </button>
 
               {dropdownOpen && (
-                <div className="absolute right-0 mt-2 w-56 bg-card border border-border rounded-[12px] shadow-none py-1 z-50 animate-in fade-in zoom-in-95 duration-100">
-                  <div className="px-4 py-3 border-b border-border">
-                    <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">Signed in as</p>
-                    <p className="text-[13px] text-foreground font-medium truncate mt-0.5">{userEmail}</p>
+                <div className="absolute right-0 z-50 mt-2 w-56 animate-in fade-in zoom-in-95 rounded-[12px] border border-border bg-popover py-1 shadow-[0_18px_50px_-30px_rgba(26,25,23,0.45)] duration-100">
+                  <div className="border-b border-border px-4 py-3">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">Signed in as</p>
+                    <p className="mt-1 truncate text-[13px] font-medium text-foreground">{userEmail}</p>
                   </div>
                   <div className="border-t border-border py-1">
                     <button
                       onClick={handleLogout}
-                      className="w-full text-left px-4 py-2 text-[13px] text-destructive hover:bg-destructive/10 transition-colors flex items-center cursor-pointer"
+                      className="mx-1 flex w-[calc(100%-0.5rem)] cursor-pointer items-center rounded-[8px] px-3 py-2 text-left text-[13px] text-destructive transition-colors hover:bg-destructive/10"
                     >
-                      <LogOut className="h-3.5 w-3.5 mr-2" />
+                      <LogOut className="mr-2 h-3.5 w-3.5" />
                       Log out
                     </button>
                   </div>
