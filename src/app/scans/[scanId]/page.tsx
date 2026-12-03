@@ -41,8 +41,6 @@ import {
   GitPullRequest,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { ThemeToggle } from '@/components/theme-toggle';
-import { Navbar } from '@/components/Navbar';
 import { formatTargetDisplay } from '@/lib/utils/target-resolver';
 
 // Types
@@ -154,6 +152,7 @@ export default function ScanConsolePage() {
   const [isLogsCleared, setIsLogsCleared] = useState(false);
   const terminalEndRef = useRef<HTMLDivElement>(null);
   const terminalContainerRef = useRef<HTMLDivElement>(null);
+  const isTerminalRef = useRef(false);
 
   // Live Counter
   const [durationText, setDurationText] = useState('00:00');
@@ -197,6 +196,9 @@ export default function ScanConsolePage() {
         if (res.ok) {
           const json = await res.json();
           setData(json);
+          isTerminalRef.current = ['COMPLETED', 'FAILED', 'CANCELLED'].includes(
+            (json.scan?.status || '').toUpperCase()
+          );
           if (isInitial && json.scan?.target_type === 'git') {
             setActiveTab('findings');
           }
@@ -232,8 +234,12 @@ export default function ScanConsolePage() {
 
     fetchScanData(true);
 
-    // Fallback polling every 2 seconds
+    // Fallback polling every 2 seconds, stopped once the scan is terminal
     const interval = setInterval(() => {
+      if (isTerminalRef.current) {
+        clearInterval(interval);
+        return;
+      }
       fetchScanData(false);
     }, 2000);
 
@@ -802,7 +808,6 @@ export default function ScanConsolePage() {
   return (
     <div className="min-h-screen bg-background font-sans text-foreground pb-28 transition-colors duration-150">
       {/* 1. TOP NAVIGATION */}
-      <Navbar />
 
       {/* 2. HEADER & BREADCRUMB */}
       <div className="border-b border-border bg-card">
@@ -1581,7 +1586,7 @@ export default function ScanConsolePage() {
       </div>
 
       {/* 5. STICKY ACTION BAR */}
-      <div className="fixed bottom-0 left-0 right-0 border-t border-border bg-card z-40 py-3.5 px-4 sm:px-8">
+      <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-card py-3.5 px-4 transition-[left] duration-300 ease-out sm:px-8 lg:left-[var(--sidebar-width)]">
         <div className="mx-auto max-w-[1440px] flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] font-mono text-muted-foreground">
             <Link

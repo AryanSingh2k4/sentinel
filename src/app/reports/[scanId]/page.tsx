@@ -26,8 +26,6 @@ import {
   ChevronDown,
   ChevronUp
 } from 'lucide-react';
-import { ThemeToggle } from '@/components/theme-toggle';
-import { Navbar } from '@/components/Navbar';
 import { MonacoDiffViewer, PatchItem } from '@/components/MonacoDiffViewer';
 import { SentinelMark } from '@/components/SentinelMark';
 import { formatTargetDisplay } from '@/lib/utils/target-resolver';
@@ -232,11 +230,9 @@ export default function ReportPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans pb-20 transition-colors duration-150">
-      {/* Unified Top Navigation */}
-      <Navbar />
 
       {/* Top Action Bar (Hidden on print) */}
-      <div className="border-b border-border bg-card sticky top-14 z-30 print:hidden">
+      <div className="border-b border-border bg-card sticky top-14 z-30 print:hidden lg:top-0">
         <div className="max-w-6xl mx-auto px-6 h-12 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Link href="/reports" className="flex items-center gap-2 text-[13px] text-muted-foreground hover:text-foreground transition-colors">

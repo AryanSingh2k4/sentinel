@@ -18,8 +18,6 @@ import {
   Plus
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { ThemeToggle } from '@/components/theme-toggle';
-import { Navbar } from '@/components/Navbar';
 import { resolveScanTarget } from '@/lib/utils/target-resolver';
 
 interface ScanTarget {
@@ -158,13 +156,30 @@ export default function Dashboard() {
     router.refresh();
   };
 
+  const activeScanStatuses = new Set([
+    'QUEUED',
+    'RECON',
+    'ATTACK',
+    'SECRETS',
+    'VALIDATION',
+    'PATCHING',
+    'PATCH',
+    'REPORTING',
+  ]);
+  const activeScanCount = scans.filter((scan) =>
+    activeScanStatuses.has((scan.status || '').toUpperCase())
+  ).length;
+  const pendingReviewCount = Math.max(0, findings.length - confirmedFindings.length);
+  const criticalConfirmedCount = confirmedFindings.filter(
+    (finding) => finding.confirmed && ['critical', 'high'].includes(finding.severity)
+  ).length;
+  const verifiedCount = confirmedFindings.filter((finding) => finding.confirmed).length;
+
   return (
-    <div className="min-h-screen bg-background font-sans text-foreground transition-colors duration-150">
-      {/* Top Navigation */}
-      <Navbar />
+    <div className="min-h-screen w-full min-w-0 max-w-full overflow-x-hidden bg-background font-sans text-foreground transition-colors duration-150">
 
       {/* Main Content */}
-      <main className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <main className="mx-auto w-full min-w-0 max-w-[1200px] px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -189,7 +204,7 @@ export default function Dashboard() {
         </div>
 
         {/* Metrics Grid */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+        <div className="grid w-full min-w-0 grid-cols-1 gap-4 md:grid-cols-4">
           
           <div className="rounded-[16px] border border-border bg-card p-5 transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-sm">
             <div className="mb-4 flex items-center justify-between gap-3">
@@ -198,19 +213,19 @@ export default function Dashboard() {
                 <Activity className="h-4 w-4" strokeWidth={1.75} />
               </div>
             </div>
-            <div className="font-serif text-[34px] leading-none tracking-tight text-foreground tabular-nums">{scans.filter(s => ['QUEUED', 'RECON', 'ATTACK'].includes(s.status)).length}</div>
-            <p className="mt-2 text-[12px] text-muted-foreground">Running concurrently</p>
+            <div className="font-serif text-[34px] leading-none tracking-tight text-foreground tabular-nums">{activeScanCount}</div>
+            <p className="mt-2 text-[12px] text-muted-foreground">Queued or in progress</p>
           </div>
 
           <div className="rounded-[16px] border border-border bg-card p-5 transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-sm">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h3 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Critical Findings</h3>
-              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${findings.filter(f => f.severity === 'critical' || f.severity === 'high').length > 0 ? 'bg-destructive/10 text-destructive' : 'bg-muted text-muted-foreground'}`}>
+              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${criticalConfirmedCount > 0 ? 'bg-destructive/10 text-destructive' : 'bg-muted text-muted-foreground'}`}>
                 <AlertTriangle className="h-4 w-4" strokeWidth={1.75} />
               </div>
             </div>
-            <div className="font-serif text-[34px] leading-none tracking-tight text-foreground tabular-nums">{findings.filter(f => f.severity === 'critical' || f.severity === 'high').length}</div>
-            <p className="mt-2 text-[12px] text-muted-foreground">High &amp; Critical severity</p>
+            <div className="font-serif text-[34px] leading-none tracking-tight text-foreground tabular-nums">{criticalConfirmedCount}</div>
+            <p className="mt-2 text-[12px] text-muted-foreground">Confirmed high &amp; critical</p>
           </div>
 
           <div className="rounded-[16px] border border-border bg-card p-5 transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-sm">
@@ -220,7 +235,7 @@ export default function Dashboard() {
                 <Clock className="h-4 w-4" strokeWidth={1.75} />
               </div>
             </div>
-            <div className="font-serif text-[34px] leading-none tracking-tight text-foreground tabular-nums">{findings.length}</div>
+            <div className="font-serif text-[34px] leading-none tracking-tight text-foreground tabular-nums">{pendingReviewCount}</div>
             <p className="mt-2 text-[12px] text-muted-foreground">Awaiting validation</p>
           </div>
 
@@ -231,21 +246,21 @@ export default function Dashboard() {
                 <FileText className="h-4 w-4" strokeWidth={1.75} />
               </div>
             </div>
-            <div className="font-serif text-[34px] leading-none tracking-tight text-foreground tabular-nums">{confirmedFindings.filter(f => f.confirmed).length}</div>
+            <div className="font-serif text-[34px] leading-none tracking-tight text-foreground tabular-nums">{verifiedCount}</div>
             <p className="mt-2 text-[12px] text-muted-foreground">Confirmed vulnerabilities</p>
           </div>
         </div>
 
         {/* Tables Section */}
-        <div className="grid gap-8 md:grid-cols-2">
+        <div className="grid w-full min-w-0 gap-8 xl:grid-cols-2">
           
           {/* Active Scans Table */}
-          <div className="overflow-hidden rounded-[16px] border border-border bg-card">
+          <div className="min-w-0 max-w-full overflow-hidden rounded-[16px] border border-border bg-card">
             <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
-              <h3 className="font-serif text-[18px] font-normal tracking-tight text-foreground">Active Scans</h3>
-              <span className="font-mono text-[12px] tabular-nums text-muted-foreground">{scans.length} tracked</span>
+              <h3 className="font-serif text-[18px] font-normal tracking-tight text-foreground">Recent Scans</h3>
+              <span className="font-mono text-[12px] tabular-nums text-muted-foreground">{scans.length} total</span>
             </div>
-            <div className="overflow-x-auto">
+            <div className="min-w-0 max-w-full overflow-x-auto">
               <table className="w-full text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-border bg-muted/40">
@@ -319,12 +334,12 @@ export default function Dashboard() {
           </div>
 
           {/* Discovered Technologies */}
-          <div className="overflow-hidden rounded-[16px] border border-border bg-card">
+          <div className="min-w-0 max-w-full overflow-hidden rounded-[16px] border border-border bg-card">
             <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
               <h3 className="font-serif text-[18px] font-normal tracking-tight text-foreground">Discovered Technologies</h3>
               <span className="font-mono text-[12px] tabular-nums text-muted-foreground">{techFindings.length} discovered</span>
             </div>
-            <div className="overflow-x-auto">
+            <div className="min-w-0 max-w-full overflow-x-auto">
               <table className="w-full text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-border bg-muted/40">
@@ -383,12 +398,12 @@ export default function Dashboard() {
         </div>
 
         {/* Candidate Findings Table */}
-        <div className="overflow-hidden rounded-[16px] border border-border bg-card">
+        <div className="min-w-0 max-w-full overflow-hidden rounded-[16px] border border-border bg-card">
           <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
             <h3 className="font-serif text-[18px] font-normal tracking-tight text-foreground">Candidate Findings (Nuclei Engine)</h3>
             <span className="shrink-0 font-mono text-[12px] tabular-nums text-muted-foreground">{findings.length} results</span>
           </div>
-          <div className="overflow-x-auto">
+          <div className="min-w-0 max-w-full overflow-x-auto">
             <table className="w-full text-left text-[13px]">
               <thead>
                 <tr className="border-b border-border bg-muted/40">
@@ -442,7 +457,7 @@ export default function Dashboard() {
         </div>
 
         {/* AI Confirmed Findings Table */}
-        <div className="overflow-hidden rounded-[16px] border border-border bg-card">
+        <div className="min-w-0 max-w-full overflow-hidden rounded-[16px] border border-border bg-card">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-6 py-4">
             <div className="flex items-center gap-2.5">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
@@ -452,7 +467,7 @@ export default function Dashboard() {
             </div>
             <span className="font-mono text-[12px] text-muted-foreground">Validated by Sentinel Triage</span>
           </div>
-          <div className="overflow-x-auto">
+          <div className="min-w-0 max-w-full overflow-x-auto">
             <table className="w-full text-left text-[13px]">
               <thead>
                 <tr className="border-b border-border bg-muted/40">

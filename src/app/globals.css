@@ -84,6 +84,7 @@
   
   --font-serif: var(--font-serif, "SentinelSerif"), "SentinelSerif", "Tiempos Headline", "Tiempos Text", Georgia, Cambria, serif;
   --radius: 0.625rem;
+  --sidebar-width: 240px;
 }
 
 .dark {

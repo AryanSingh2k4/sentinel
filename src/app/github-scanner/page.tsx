@@ -37,8 +37,6 @@ import {
   Loader2
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { ThemeToggle } from '@/components/theme-toggle';
-import { Navbar } from '@/components/Navbar';
 import { CustomDropdown } from '@/components/CustomDropdown';
 import { formatTargetDisplay } from '@/lib/utils/target-resolver';
 
@@ -266,7 +264,6 @@ export default function GitHubScannerPage() {
   return (
     <div className="min-h-screen bg-background font-sans text-foreground transition-colors duration-150">
       {/* Top Header Navigation */}
-      <Navbar />
 
       {/* Main Container */}
       <main className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 py-8 space-y-8">

@@ -13,8 +13,6 @@ import {
   CheckCircle2,
   AlertTriangle
 } from 'lucide-react';
-import { ThemeToggle } from '@/components/theme-toggle';
-import { Navbar } from '@/components/Navbar';
 import { resolveScanTarget } from '@/lib/utils/target-resolver';
 
 interface ReportListItem {
@@ -64,8 +62,6 @@ export default function ReportsListPage() {
 
   return (
     <div className="min-h-screen bg-background font-sans text-foreground pb-20 transition-colors duration-150">
-      {/* Top Navigation */}
-      <Navbar />
 
       {/* Main Content */}
       <main className="mx-auto max-w-[1120px] px-4 sm:px-6 lg:px-8 pt-10 pb-16">
