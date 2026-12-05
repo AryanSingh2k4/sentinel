@@ -42,6 +42,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { formatTargetDisplay } from '@/lib/utils/target-resolver';
+import { useToast } from '@/components/Toast';
 
 // Types
 interface ScanMeta {
@@ -156,6 +157,7 @@ export default function ScanConsolePage() {
 
   // Live Counter
   const [durationText, setDurationText] = useState('00:00');
+  const { toast } = useToast();
 
   // Discovery Tabs State
   const [activeTab, setActiveTab] = useState<'urls' | 'techs' | 'findings'>('urls');
@@ -386,6 +388,11 @@ export default function ScanConsolePage() {
       if (res.ok) {
         await fetchScanData(false);
         setCancelModalOpen(false);
+        toast({
+          title: 'Scan cancelled',
+          description: 'The pipeline has been halted.',
+          variant: 'success',
+        });
       } else {
         const errJson = await res.json().catch(() => ({}));
         setCancelError(errJson.error || 'Failed to cancel scan');
@@ -718,6 +725,61 @@ export default function ScanConsolePage() {
   const isCancelled = scan.status?.toUpperCase() === 'CANCELLED';
   const isRunning = !isCompleted && !isFailed && !isCancelled;
 
+  const progressPercent = (() => {
+    const status = (scan.status || 'QUEUED').toUpperCase();
+    const webProgress: Record<string, number> = {
+      QUEUED: 5,
+      RECON: 20,
+      ATTACK: 45,
+      VALIDATION: 65,
+      PATCHING: 80,
+      PATCH: 80,
+      REPORTING: 92,
+      COMPLETED: 100,
+      FAILED: 100,
+      CANCELLED: 100,
+    };
+    const gitProgress: Record<string, number> = {
+      QUEUED: 5,
+      SECRETS: 20,
+      SECRET_SCAN: 20,
+      VALIDATION: 50,
+      PATCHING: 75,
+      PATCH: 75,
+      REPORTING: 90,
+      COMPLETED: 100,
+      FAILED: 100,
+      CANCELLED: 100,
+    };
+    return (scan.target_type === 'git' ? gitProgress : webProgress)[status] ?? 5;
+  })();
+
+  const elapsedSeconds = (() => {
+    const parts = durationText.split(':').map(Number);
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    if (parts.length === 2) return parts[0] * 60 + parts[1];
+    return 0;
+  })();
+
+  const etaSeconds =
+    progressPercent > 5 && progressPercent < 100 && elapsedSeconds > 0
+      ? Math.max(
+          1,
+          Math.round((elapsedSeconds / progressPercent) * (100 - progressPercent))
+        )
+      : null;
+  const etaText =
+    etaSeconds !== null
+      ? etaSeconds >= 60
+        ? `${Math.floor(etaSeconds / 60)}m ${etaSeconds % 60}s`
+        : `${etaSeconds}s`
+      : null;
+  const progressColor = isFailed
+    ? 'bg-destructive'
+    : isCancelled
+      ? 'bg-muted-foreground'
+      : 'bg-primary';
+
   // Status Badge Rendering Helper
   const renderStatusBadge = (statusStr: string) => {
     const s = (statusStr || 'QUEUED').toUpperCase();
@@ -873,6 +935,28 @@ export default function ScanConsolePage() {
                     <Clock className="h-3.5 w-3.5 text-muted-foreground" />
                     <span>Duration</span>
                     <span className="text-foreground font-medium tabular-nums">{durationText}</span>
+                  </div>
+                  <span className="text-border" aria-hidden>•</span>
+                  <div className="flex min-w-[170px] items-center gap-2">
+                    <div
+                      role="progressbar"
+                      aria-label="Scan progress"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={progressPercent}
+                      className="h-1.5 w-24 overflow-hidden rounded-full bg-secondary"
+                    >
+                      <div
+                        className={`h-full rounded-full transition-[width] duration-500 ${progressColor}`}
+                        style={{ width: `${progressPercent}%` }}
+                      />
+                    </div>
+                    <span className="text-foreground font-medium tabular-nums">
+                      {progressPercent}%
+                    </span>
+                    {isRunning && etaText ? (
+                      <span className="text-muted-foreground">~{etaText} left</span>
+                    ) : null}
                   </div>
                   <span className="text-border" aria-hidden>•</span>
                   <div>

@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Search,
   X,
 } from 'lucide-react';
 import { SentinelMark } from '@/components/SentinelMark';
@@ -140,6 +141,31 @@ function SidebarContent({
           </>
         )}
       </div>
+
+      <button
+        type="button"
+        onClick={() => {
+          onNavigate?.();
+          window.dispatchEvent(new Event('sentinel:command-palette'));
+        }}
+        title="Search (⌘K)"
+        aria-label="Search"
+        className={
+          collapsed
+            ? 'mx-auto mt-1 flex h-9 w-9 items-center justify-center rounded-[8px] border border-border bg-background/60 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'
+            : 'mx-3 mt-1 flex h-9 items-center gap-2 rounded-[8px] border border-border bg-background/60 px-3 text-[12px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'
+        }
+      >
+        <Search className="h-3.5 w-3.5" />
+        {!collapsed ? (
+          <>
+            <span className="flex-1 text-left">Search</span>
+            <kbd className="rounded-[4px] border border-border bg-card px-1 py-0.5 font-mono text-[8px] uppercase tracking-wider">
+              ⌘K
+            </kbd>
+          </>
+        ) : null}
+      </button>
 
       {!collapsed ? (
         <div className="px-5 pt-3">

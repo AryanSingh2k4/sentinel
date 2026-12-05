@@ -9,7 +9,6 @@ import {
   ExternalLink, 
   Calendar, 
   Globe, 
-  Activity,
   CheckCircle2,
   AlertTriangle
 } from 'lucide-react';
@@ -81,9 +80,21 @@ export default function ReportsListPage() {
         </header>
 
         {loading ? (
-          <div className="flex items-center justify-center gap-3 rounded-xl border border-border bg-card px-6 py-16 font-mono text-[12px] text-muted-foreground shadow-xs">
-            <Activity className="h-4 w-4 animate-spin text-primary" />
-            <span>Loading security reports&hellip;</span>
+          <div aria-busy="true" className="space-y-4">
+            {[0, 1, 2].map((index) => (
+              <div
+                key={index}
+                className="animate-pulse rounded-xl border border-border bg-card p-6"
+              >
+                <div className="h-5 w-32 rounded-full bg-muted" />
+                <div className="mt-4 h-5 w-2/3 rounded bg-muted" />
+                <div className="mt-3 h-3 w-1/2 rounded bg-muted" />
+                <div className="mt-6 flex gap-3">
+                  <div className="h-9 w-20 rounded-[8px] bg-muted" />
+                  <div className="h-9 w-28 rounded-[8px] bg-muted" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : error ? (
           <div className="rounded-xl border border-destructive/25 bg-card px-6 py-12 text-center shadow-xs">

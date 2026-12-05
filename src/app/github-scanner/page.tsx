@@ -632,7 +632,7 @@ export default function GitHubScannerPage() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-[13px] border-collapse">
+                  <table className="w-full min-w-[720px] text-left text-[13px] border-collapse">
                     <thead>
                       <tr className="border-b border-border bg-muted/40 text-muted-foreground text-[10.5px] font-mono uppercase tracking-[0.08em]">
                         <th className="px-5 py-3 font-medium whitespace-nowrap">Detector Type</th>
@@ -829,7 +829,7 @@ export default function GitHubScannerPage() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-[13px] border-collapse">
+                  <table className="w-full min-w-[720px] text-left text-[13px] border-collapse">
                     <thead>
                       <tr className="border-b border-border bg-muted/40 text-muted-foreground text-[10.5px] font-mono uppercase tracking-[0.08em]">
                         <th className="px-5 py-3 font-medium whitespace-nowrap">Scan ID</th>

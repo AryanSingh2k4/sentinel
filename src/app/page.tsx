@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { resolveScanTarget } from '@/lib/utils/target-resolver';
+import { useToast } from '@/components/Toast';
 
 interface ScanTarget {
   domain?: string;
@@ -72,6 +73,8 @@ export default function Dashboard() {
   const [scanLoading, setScanLoading] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
   const [showAllTech, setShowAllTech] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
   const router = useRouter();
   const dropdownRef = useRef<HTMLDivElement>(null);
   const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -108,6 +111,8 @@ export default function Dashboard() {
       }
     } catch (err) {
       console.error("Failed to fetch dashboard data", err);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -147,6 +152,33 @@ export default function Dashboard() {
       }
       supabase.removeChannel(channel);
     };
+  }, []);
+
+  useEffect(() => {
+    const openNewScan = () => {
+      setScanTarget('');
+      setScanError(null);
+      setScanModalOpen(true);
+    };
+
+    window.addEventListener('sentinel:new-scan', openNewScan);
+    return () => window.removeEventListener('sentinel:new-scan', openNewScan);
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('new') === '1') {
+      setScanTarget('');
+      setScanError(null);
+      setScanModalOpen(true);
+      params.delete('new');
+      const query = params.toString();
+      window.history.replaceState(
+        {},
+        '',
+        `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
+      );
+    }
   }, []);
 
   const handleLogout = async () => {
@@ -204,7 +236,7 @@ export default function Dashboard() {
         </div>
 
         {/* Metrics Grid */}
-        <div className="grid w-full min-w-0 grid-cols-1 gap-4 md:grid-cols-4">
+        <div aria-busy={isLoading} className="grid w-full min-w-0 grid-cols-1 gap-4 md:grid-cols-4">
           
           <div className="rounded-[16px] border border-border bg-card p-5 transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-sm">
             <div className="mb-4 flex items-center justify-between gap-3">
@@ -213,7 +245,11 @@ export default function Dashboard() {
                 <Activity className="h-4 w-4" strokeWidth={1.75} />
               </div>
             </div>
-            <div className="font-serif text-[34px] leading-none tracking-tight text-foreground tabular-nums">{activeScanCount}</div>
+            {isLoading ? (
+              <div className="h-9 w-16 animate-pulse rounded-[6px] bg-muted" />
+            ) : (
+              <div className="font-serif text-[34px] leading-none tracking-tight text-foreground tabular-nums">{activeScanCount}</div>
+            )}
             <p className="mt-2 text-[12px] text-muted-foreground">Queued or in progress</p>
           </div>
 
@@ -224,7 +260,11 @@ export default function Dashboard() {
                 <AlertTriangle className="h-4 w-4" strokeWidth={1.75} />
               </div>
             </div>
-            <div className="font-serif text-[34px] leading-none tracking-tight text-foreground tabular-nums">{criticalConfirmedCount}</div>
+            {isLoading ? (
+              <div className="h-9 w-16 animate-pulse rounded-[6px] bg-muted" />
+            ) : (
+              <div className="font-serif text-[34px] leading-none tracking-tight text-foreground tabular-nums">{criticalConfirmedCount}</div>
+            )}
             <p className="mt-2 text-[12px] text-muted-foreground">Confirmed high &amp; critical</p>
           </div>
 
@@ -235,7 +275,11 @@ export default function Dashboard() {
                 <Clock className="h-4 w-4" strokeWidth={1.75} />
               </div>
             </div>
-            <div className="font-serif text-[34px] leading-none tracking-tight text-foreground tabular-nums">{pendingReviewCount}</div>
+            {isLoading ? (
+              <div className="h-9 w-16 animate-pulse rounded-[6px] bg-muted" />
+            ) : (
+              <div className="font-serif text-[34px] leading-none tracking-tight text-foreground tabular-nums">{pendingReviewCount}</div>
+            )}
             <p className="mt-2 text-[12px] text-muted-foreground">Awaiting validation</p>
           </div>
 
@@ -246,7 +290,11 @@ export default function Dashboard() {
                 <FileText className="h-4 w-4" strokeWidth={1.75} />
               </div>
             </div>
-            <div className="font-serif text-[34px] leading-none tracking-tight text-foreground tabular-nums">{verifiedCount}</div>
+            {isLoading ? (
+              <div className="h-9 w-16 animate-pulse rounded-[6px] bg-muted" />
+            ) : (
+              <div className="font-serif text-[34px] leading-none tracking-tight text-foreground tabular-nums">{verifiedCount}</div>
+            )}
             <p className="mt-2 text-[12px] text-muted-foreground">Confirmed vulnerabilities</p>
           </div>
         </div>
@@ -261,7 +309,7 @@ export default function Dashboard() {
               <span className="font-mono text-[12px] tabular-nums text-muted-foreground">{scans.length} total</span>
             </div>
             <div className="min-w-0 max-w-full overflow-x-auto">
-              <table className="w-full text-left text-[13px]">
+              <table className="w-full min-w-[560px] text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-border bg-muted/40">
                     <th className="px-4 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Target</th>
@@ -340,7 +388,7 @@ export default function Dashboard() {
               <span className="font-mono text-[12px] tabular-nums text-muted-foreground">{techFindings.length} discovered</span>
             </div>
             <div className="min-w-0 max-w-full overflow-x-auto">
-              <table className="w-full text-left text-[13px]">
+              <table className="w-full min-w-[560px] text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-border bg-muted/40">
                     <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Tech ID</th>
@@ -404,7 +452,7 @@ export default function Dashboard() {
             <span className="shrink-0 font-mono text-[12px] tabular-nums text-muted-foreground">{findings.length} results</span>
           </div>
           <div className="min-w-0 max-w-full overflow-x-auto">
-            <table className="w-full text-left text-[13px]">
+            <table className="w-full min-w-[560px] text-left text-[13px]">
               <thead>
                 <tr className="border-b border-border bg-muted/40">
                   <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Finding ID</th>
@@ -468,7 +516,7 @@ export default function Dashboard() {
             <span className="font-mono text-[12px] text-muted-foreground">Validated by Sentinel Triage</span>
           </div>
           <div className="min-w-0 max-w-full overflow-x-auto">
-            <table className="w-full text-left text-[13px]">
+            <table className="w-full min-w-[560px] text-left text-[13px]">
               <thead>
                 <tr className="border-b border-border bg-muted/40">
                   <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Finding ID</th>
@@ -635,6 +683,11 @@ export default function Dashboard() {
                       if (res.ok) {
                         const data = await res.json();
                         setScanModalOpen(false);
+                        toast({
+                          title: 'Scan queued',
+                          description: 'Sentinel is starting the pipeline.',
+                          variant: 'success',
+                        });
                         if (data.scanId) {
                           router.push(`/scans/${data.scanId}`);
                         } else {
@@ -642,11 +695,22 @@ export default function Dashboard() {
                         }
                       } else {
                         const errData = await res.json().catch(() => null);
-                        setScanError(errData?.error || "Failed to initiate scan.");
+                        const message = errData?.error || "Failed to initiate scan.";
+                        setScanError(message);
+                        toast({
+                          title: 'Could not start scan',
+                          description: message,
+                          variant: 'error',
+                        });
                       }
                     } catch (e) {
                       console.error(e);
                       setScanError("Error initiating scan.");
+                      toast({
+                        title: 'Could not start scan',
+                        description: 'An unexpected error occurred. Please try again.',
+                        variant: 'error',
+                      });
                     } finally {
                       setScanLoading(false);
                     }

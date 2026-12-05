@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { MonacoDiffViewer, PatchItem } from '@/components/MonacoDiffViewer';
 import { SentinelMark } from '@/components/SentinelMark';
+import { useToast } from '@/components/Toast';
 import { formatTargetDisplay } from '@/lib/utils/target-resolver';
 
 interface ReportData {
@@ -92,6 +93,7 @@ export default function ReportPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copiedCurls, setCopiedCurls] = useState<Record<string, boolean>>({});
+  const { toast } = useToast();
   const [expandedHttp, setExpandedHttp] = useState<Record<string, boolean>>({});
 
   const handleCopyCurl = (findingId: string, curlCmd: string) => {
@@ -172,6 +174,11 @@ export default function ReportPage() {
 
   const handleDownloadJSON = () => {
     window.open(`/api/reports/${scanId}?download=json`, '_blank');
+    toast({
+      title: 'Report export started',
+      description: 'Your JSON audit is downloading.',
+      variant: 'info',
+    });
   };
 
   if (loading) {
@@ -653,7 +660,7 @@ export default function ReportPage() {
           </div>
 
           <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs print:break-inside-avoid">
-            <table className="w-full text-left text-[12px]">
+            <table className="w-full min-w-[560px] text-left text-[12px]">
               <thead>
                 <tr className="border-b border-border bg-muted/40">
                   <th className="px-6 py-2.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Candidate Alert</th>
