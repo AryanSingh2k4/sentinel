@@ -19,20 +19,12 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { LoginScene } from '@/components/LoginScene';
-import { SentinelMark } from '@/components/SentinelMark';
+import { SentinelLogo } from '@/components/SentinelLogo';
 
 function Brand() {
   return (
-    <div className="flex items-center gap-3">
-      <SentinelMark className="h-10 w-10 shrink-0 drop-shadow-[0_6px_16px_rgba(201,100,66,0.4)]" />
-      <div className="leading-none">
-        <p className="font-serif text-[22px] font-semibold tracking-tight text-foreground">
-          Sentinel
-        </p>
-        <p className="mt-1 font-mono text-[8.5px] uppercase tracking-[0.24em] text-muted-foreground">
-          Security operations
-        </p>
-      </div>
+    <div className="flex items-center">
+      <SentinelLogo className="h-9 w-auto" />
     </div>
   );
 }

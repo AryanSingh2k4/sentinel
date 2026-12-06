@@ -1,5 +1,8 @@
 <p align="left">
-  <img src="public/brand/sentinel-mark.svg" width="48" height="48" alt="Sentinel mark" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/brand/sentinel-logo-dark.svg" />
+    <img src="public/brand/sentinel-logo-light.svg" width="240" alt="Sentinel" />
+  </picture>
 </p>
 
 # Sentinel

@@ -5,7 +5,7 @@ import { SentinelMark } from '@/components/SentinelMark';
 export default function NotFound() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-6 py-16 text-center">
-      <SentinelMark className="h-11 w-11" />
+      <SentinelMark className="h-11 w-auto" />
       <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.2em] text-primary">
         404 / Out of scope
       </p>

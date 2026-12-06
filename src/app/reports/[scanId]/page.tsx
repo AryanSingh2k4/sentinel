@@ -248,7 +248,7 @@ export default function ReportPage() {
             </Link>
             <div className="h-4 w-px bg-border" />
             <div className="flex items-center gap-2">
-              <SentinelMark className="h-4 w-4" />
+              <SentinelMark className="h-4 w-auto" />
               <span className="text-[13px] font-medium text-foreground">Sentinel Audit Export</span>
             </div>
           </div>
@@ -280,7 +280,7 @@ export default function ReportPage() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-border">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-3 mb-3">
-                <SentinelMark className="h-6 w-6" />
+                <SentinelMark className="h-6 w-auto" />
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-success/25 bg-success/10 px-2.5 py-0.5 font-mono text-[10.5px] uppercase tracking-[0.14em] text-foreground">
                   <span className="h-1.5 w-1.5 rounded-full bg-success" />
                   Verified Security Assessment

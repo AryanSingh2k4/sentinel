@@ -3,7 +3,7 @@ import { SentinelMark } from '@/components/SentinelMark';
 export default function Loading() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background px-6 py-16">
-      <SentinelMark className="h-11 w-11 animate-pulse-soft" />
+      <SentinelMark className="h-11 w-auto animate-pulse-soft" />
       <div className="text-center">
         <p className="font-serif text-[26px] tracking-tight text-foreground">
           Opening the console…

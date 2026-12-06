@@ -20,7 +20,7 @@ export default function Error({
     <div className="flex min-h-screen flex-col bg-background px-6 py-8 text-foreground">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between">
         <Link href="/" className="flex items-center gap-2.5">
-          <SentinelMark className="h-8 w-8" />
+          <SentinelMark className="h-8 w-auto" />
           <span className="font-serif text-[20px] font-semibold tracking-tight">Sentinel</span>
         </Link>
         <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted-foreground">

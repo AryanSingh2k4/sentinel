@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { SentinelMark } from '@/components/SentinelMark';
+import { SentinelLogo } from '@/components/SentinelLogo';
 import { ThemeSegmentedControl } from '@/components/theme-toggle';
 import { createClient } from '@/lib/supabase/client';
 
@@ -103,7 +104,7 @@ function SidebarContent({
             title="Expand sidebar"
             className="group relative flex h-10 w-10 items-center justify-center rounded-[10px] transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
           >
-            <SentinelMark className="h-8 w-8 transition-opacity duration-150 group-hover:opacity-0" />
+            <SentinelMark className="h-9 w-auto transition-opacity duration-150 group-hover:opacity-0" />
             <ChevronsRight className="absolute h-4 w-4 text-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
           </button>
         ) : (
@@ -111,12 +112,9 @@ function SidebarContent({
             <Link
               href="/"
               onClick={onNavigate}
-              className="flex items-center gap-2.5 rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+              className="flex items-center rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
             >
-              <SentinelMark className="h-8 w-8 shrink-0 drop-shadow-[0_4px_10px_rgba(201,100,66,0.3)]" />
-              <span className="font-serif text-[20px] font-semibold tracking-tight text-foreground">
-                Sentinel
-              </span>
+              <SentinelLogo className="h-8 w-auto" />
             </Link>
             {onToggleCollapse ? (
               <button
@@ -285,11 +283,8 @@ export function Sidebar() {
   return (
     <>
       <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-card px-4 lg:hidden">
-        <Link href="/" className="flex items-center gap-2.5">
-          <SentinelMark className="h-7 w-7" />
-          <span className="font-serif text-[18px] font-semibold tracking-tight text-foreground">
-            Sentinel
-          </span>
+        <Link href="/" className="flex items-center">
+          <SentinelLogo className="h-7 w-auto" />
         </Link>
         <button
           type="button"

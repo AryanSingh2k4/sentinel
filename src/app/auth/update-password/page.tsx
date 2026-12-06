@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { SentinelMark } from '@/components/SentinelMark';
+import { SentinelLogo } from '@/components/SentinelLogo';
 
 export default function UpdatePasswordPage() {
   const [password, setPassword] = useState('');
@@ -52,7 +52,7 @@ export default function UpdatePasswordPage() {
 
       {/* Header outside the card */}
       <div className="mb-8 flex flex-col items-center space-y-3 text-center">
-        <SentinelMark className="h-10 w-10 drop-shadow-[0_6px_16px_rgba(201,100,66,0.4)]" />
+        <SentinelLogo className="h-9 w-auto" />
         <div className="space-y-1">
           <h1 className="text-[24px] font-serif font-medium tracking-tight text-foreground">
             Update Password
