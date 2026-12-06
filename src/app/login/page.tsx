@@ -250,7 +250,7 @@ export default function LoginPage() {
             <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-primary">
               Autonomous security operations
             </p>
-            <h1 className="mt-5 font-serif text-[clamp(46px,4.4vw,70px)] font-semibold leading-[0.98] tracking-[-0.03em] text-foreground">
+            <h1 className="mt-5 font-serif text-[clamp(40px,3.15vw,50px)] font-semibold leading-[1.08] tracking-[-0.025em] text-foreground">
               Security that
               <br />
               closes the <em className="italic text-primary">loop.</em>
