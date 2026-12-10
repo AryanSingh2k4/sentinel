@@ -13,6 +13,7 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { resolveScanTarget } from '@/lib/utils/target-resolver';
+import { AlertBanner } from '@/components/ui/AlertBanner';
 
 interface ReportListItem {
   id: string;
@@ -80,10 +81,12 @@ export default function ReportsListPage() {
         </header>
 
         {loading ? (
-          <div aria-busy="true" className="space-y-4">
+          <div role="status" aria-busy="true" className="space-y-4">
+            <span className="sr-only">Loading security assessment reports…</span>
             {[0, 1, 2].map((index) => (
               <div
                 key={index}
+                aria-hidden="true"
                 className="animate-pulse rounded-xl border border-border bg-card p-6"
               >
                 <div className="h-5 w-32 rounded-full bg-muted" />
@@ -97,13 +100,17 @@ export default function ReportsListPage() {
             ))}
           </div>
         ) : error ? (
-          <div className="rounded-xl border border-destructive/25 bg-card px-6 py-12 text-center shadow-xs">
-            <AlertTriangle className="h-5 w-5 text-destructive mx-auto mb-3" />
+          <AlertBanner
+            variant="error"
+            icon={null}
+            className="block rounded-xl border border-destructive/25 bg-card px-6 py-12 text-center shadow-xs"
+          >
+            <AlertTriangle aria-hidden="true" className="h-5 w-5 text-destructive mx-auto mb-3" />
             <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-destructive">
               Unable to load reports
             </p>
             <p className="mt-2 text-[14px] text-foreground">{error}</p>
-          </div>
+          </AlertBanner>
         ) : reports.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border bg-card px-6 py-16 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-border bg-secondary">

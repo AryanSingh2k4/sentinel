@@ -1,32 +1,45 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { SentinelLogo } from '@/components/SentinelLogo';
+import { FormField } from '@/components/ui/FormField';
+import { AlertBanner } from '@/components/ui/AlertBanner';
 
 export default function UpdatePasswordPage() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [invalidFields, setInvalidFields] = useState<{
+    password?: boolean;
+    confirmPassword?: boolean;
+  }>({});
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const errorBannerId = useId();
 
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!password || !confirmPassword) {
+      setInvalidFields({
+        password: !password,
+        confirmPassword: !confirmPassword,
+      });
       setError('Please fill in all fields');
       return;
     }
-    
+
     if (password !== confirmPassword) {
+      setInvalidFields({ password: true, confirmPassword: true });
       setError('Passwords do not match');
       return;
     }
 
     setLoading(true);
     setError(null);
+    setInvalidFields({});
 
     const supabase = createClient();
     const { error } = await supabase.auth.updateUser({
@@ -34,6 +47,7 @@ export default function UpdatePasswordPage() {
     });
 
     if (error) {
+      setInvalidFields({ password: true, confirmPassword: true });
       setError(error.message);
       setLoading(false);
     } else {
@@ -66,32 +80,53 @@ export default function UpdatePasswordPage() {
       {/* The Sentinel Card */}
       <div className="w-full max-w-[400px] bg-card border border-border rounded-[16px] p-8 shadow-xs">
         
-        <form onSubmit={handleUpdatePassword} className="space-y-4">
-          <div className="space-y-1.5">
-            <label htmlFor="password" className="text-[13px] text-foreground font-medium">New Password</label>
-            <input 
-              id="password" 
-              type="password" 
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full h-[40px] px-3 bg-secondary border border-border text-foreground text-[14px] rounded-[8px] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all placeholder-muted-foreground"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label htmlFor="confirmPassword" className="text-[13px] text-foreground font-medium">Confirm New Password</label>
-            <input 
-              id="confirmPassword" 
-              type="password" 
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full h-[40px] px-3 bg-secondary border border-border text-foreground text-[14px] rounded-[8px] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all placeholder-muted-foreground"
-            />
-          </div>
+        <form noValidate onSubmit={handleUpdatePassword} className="space-y-4">
+          <FormField
+            id="password"
+            label="New Password"
+            type="password"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setInvalidFields((prev) => (prev.password ? { ...prev, password: false } : prev));
+            }}
+            required
+            autoComplete="new-password"
+            invalid={Boolean(invalidFields.password)}
+            aria-describedby={invalidFields.password && error ? errorBannerId : undefined}
+            className="space-y-1.5"
+            labelClassName="font-sans text-[13px] font-medium normal-case tracking-normal text-foreground"
+            inputClassName="h-[40px] px-3 bg-secondary border-border rounded-[8px] shadow-none focus:border-primary focus:ring-1 focus:ring-primary transition-all placeholder:text-muted-foreground"
+          />
+          <FormField
+            id="confirmPassword"
+            label="Confirm New Password"
+            type="password"
+            value={confirmPassword}
+            onChange={(e) => {
+              setConfirmPassword(e.target.value);
+              setInvalidFields((prev) =>
+                prev.confirmPassword ? { ...prev, confirmPassword: false } : prev
+              );
+            }}
+            required
+            autoComplete="new-password"
+            invalid={Boolean(invalidFields.confirmPassword)}
+            aria-describedby={invalidFields.confirmPassword && error ? errorBannerId : undefined}
+            className="space-y-1.5"
+            labelClassName="font-sans text-[13px] font-medium normal-case tracking-normal text-foreground"
+            inputClassName="h-[40px] px-3 bg-secondary border-border rounded-[8px] shadow-none focus:border-primary focus:ring-1 focus:ring-primary transition-all placeholder:text-muted-foreground"
+          />
 
           {error && (
-            <div className="text-[13px] font-medium text-destructive bg-destructive/10 border border-destructive/20 rounded-[8px] p-2.5 text-center">
+            <AlertBanner
+              id={errorBannerId}
+              variant="error"
+              icon={null}
+              className="block rounded-[8px] p-2.5 text-center text-[13px] font-medium"
+            >
               {error}
-            </div>
+            </AlertBanner>
           )}
 
           <button type="submit" disabled={loading} className="w-full mt-2 bg-primary hover:opacity-90 text-primary-foreground rounded-full h-[40px] text-[14px] font-medium transition-colors disabled:opacity-50 cursor-pointer shadow-xs">

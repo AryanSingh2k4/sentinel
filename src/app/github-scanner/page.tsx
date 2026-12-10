@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useId, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { 
@@ -39,6 +39,8 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { CustomDropdown } from '@/components/CustomDropdown';
 import { formatTargetDisplay } from '@/lib/utils/target-resolver';
+import { SearchInput } from '@/components/ui/SearchInput';
+import { AlertBanner } from '@/components/ui/AlertBanner';
 
 interface SecretItem {
   id: string;
@@ -81,6 +83,8 @@ interface Metrics {
 
 export default function GitHubScannerPage() {
   const router = useRouter();
+  const repoInputId = useId();
+  const repoErrorId = useId();
   
   // Data States
   const [metrics, setMetrics] = useState<Metrics>({
@@ -297,9 +301,12 @@ export default function GitHubScannerPage() {
             {/* Input Form */}
             <form onSubmit={handleStartScan} className="space-y-3">
               <div className="flex items-center justify-between gap-3 mb-2">
-                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+                <label
+                  htmlFor={repoInputId}
+                  className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground"
+                >
                   Repository target
-                </span>
+                </label>
                 <span className="hidden sm:inline font-mono text-[10px] text-muted-foreground/70">
                   HTTPS or SSH
                 </span>
@@ -308,14 +315,20 @@ export default function GitHubScannerPage() {
               <div className="flex flex-col sm:flex-row gap-3">
                 <div className="relative flex-1">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-foreground">
-                    <GitBranch className="h-4 w-4 text-primary" />
+                    <GitBranch aria-hidden="true" className="h-4 w-4 text-primary" />
                   </div>
                   <input
+                    id={repoInputId}
                     type="text"
                     value={repoUrl}
-                    onChange={(e) => setRepoUrl(e.target.value)}
+                    onChange={(e) => {
+                      setRepoUrl(e.target.value);
+                      if (scanError) setScanError(null);
+                    }}
                     placeholder="https://github.com/owner/repo"
                     aria-label="Repository URL"
+                    aria-invalid={scanError ? 'true' : undefined}
+                    aria-describedby={scanError ? repoErrorId : undefined}
                     className="w-full h-[52px] md:h-[56px] pl-10 pr-4 bg-background border border-border focus:border-primary focus:ring-2 focus:ring-primary/15 rounded-[10px] text-[14px] text-foreground placeholder:text-muted-foreground/60 placeholder:font-mono outline-none transition-shadow font-mono"
                     disabled={startingScan}
                   />
@@ -369,10 +382,14 @@ export default function GitHubScannerPage() {
               </div>
 
               {scanError && (
-                <div className="p-3 bg-destructive/10 border border-destructive/30 rounded-[10px] text-destructive text-[13px] flex items-center gap-2 mt-3">
-                  <AlertTriangle className="h-4 w-4 shrink-0" />
-                  <span>{scanError}</span>
-                </div>
+                <AlertBanner
+                  id={repoErrorId}
+                  variant="error"
+                  icon={<AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0" />}
+                  className="mt-3 items-center gap-2 border-destructive/30 text-[13px]"
+                >
+                  {scanError}
+                </AlertBanner>
               )}
             </form>
           </div>
@@ -557,24 +574,15 @@ export default function GitHubScannerPage() {
             {activeTab === 'inventory' && (
               <div className="flex flex-wrap items-center gap-2.5">
                 {/* Search Box */}
-                <div className="relative">
-                  <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search file, commit, key..."
-                    className="h-9 pl-8 pr-8 bg-background border border-border rounded-[8px] text-[12px] text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 w-52 sm:w-64 transition-shadow"
-                  />
-                  {searchQuery && (
-                    <button
-                      onClick={() => setSearchQuery('')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-[4px] text-muted-foreground hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  )}
-                </div>
+                <SearchInput
+                  label="Search exposed secrets"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onClear={() => setSearchQuery('')}
+                  clearLabel="Clear secrets search"
+                  placeholder="Search file, commit, key..."
+                  inputClassName="w-52 sm:w-64"
+                />
 
                 {/* Custom Verification Status Filter */}
                 <CustomDropdown<'all' | 'verified' | 'pattern' | 'fp'>
