@@ -63,8 +63,8 @@
   --card-foreground: #191919;
   --popover: #ffffff;
   --popover-foreground: #191919;
-  --primary: #c96442;
-  --primary-hover: #b85736;
+  --primary: #b34d2c;
+  --primary-hover: #9c4022;
   --primary-foreground: #ffffff;
   --secondary: #f5f4ef;
   --secondary-foreground: #191919;
@@ -72,15 +72,15 @@
   --muted-foreground: #6e6d67;
   --accent: #f2f1eb;
   --accent-foreground: #191919;
-  --destructive: #c2410c;
+  --destructive: #b91c1c;
   --destructive-foreground: #ffffff;
   --border: #e8e6df;
-  --input: #e8e6df;
-  --ring: #c96442;
+  --input: #85837b;
+  --ring: #b34d2c;
   
-  --success: #788c5d;
-  --warning: #d97706;
-  --info: #6a9bcc;
+  --success: #4a6330;
+  --warning: #9a4d04;
+  --info: #2d6399;
   
   --font-serif: var(--font-serif, "SentinelSerif"), "SentinelSerif", "Tiempos Headline", "Tiempos Text", Georgia, Cambria, serif;
   --radius: 0.625rem;
@@ -96,7 +96,7 @@
   --popover-foreground: #faf9f5;
   --primary: #d97757;
   --primary-hover: #e08265;
-  --primary-foreground: #ffffff;
+  --primary-foreground: #141413;
   --secondary: #21201e;
   --secondary-foreground: #faf9f5;
   --muted: #21201e;
@@ -104,9 +104,9 @@
   --accent: #282724;
   --accent-foreground: #faf9f5;
   --destructive: #f87171;
-  --destructive-foreground: #ffffff;
+  --destructive-foreground: #141413;
   --border: #2c2b28;
-  --input: #2c2b28;
+  --input: #7a7871;
   --ring: #d97757;
   
   --success: #8ca36f;

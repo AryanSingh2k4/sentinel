@@ -236,7 +236,7 @@ function SidebarContent({
               </button>
             </div>
           </div>
-          <p className="mt-3 px-2 font-mono text-[8px] uppercase tracking-[0.16em] text-muted-foreground/70">
+          <p className="mt-3 px-2 font-mono text-[8px] uppercase tracking-[0.16em] text-muted-foreground">
             Authorized testing only
           </p>
         </div>

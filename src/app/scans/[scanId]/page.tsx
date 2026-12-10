@@ -1268,7 +1268,7 @@ export default function ScanConsolePage() {
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-2 flex-wrap min-w-0">
-                          <span className="text-muted-foreground/70 select-none text-[11px] shrink-0 tabular-nums">
+                          <span className="text-muted-foreground select-none text-[11px] shrink-0 tabular-nums">
                             [{timeFormatted}]
                           </span>
                           <span

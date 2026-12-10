@@ -21,8 +21,8 @@ A warm, editorial, and human-centered design language built on tactile surfaces,
 | `--card-foreground`| `#191919` | Text on card surfaces |
 | `--popover` | `#ffffff` | Dropdowns, tooltips, and floating sheets |
 | `--popover-foreground` | `#191919` | Text inside popovers |
-| `--primary` | `#c96442` | Signature warm terracotta accent (buttons, active states) |
-| `--primary-hover` | `#b85736` | Terracotta hover state |
+| `--primary` | `#b34d2c` | Signature warm terracotta accent (buttons, active states) |
+| `--primary-hover` | `#9c4022` | Terracotta hover state |
 | `--primary-foreground` | `#ffffff` | Text on primary terracotta components |
 | `--secondary` | `#f5f4ef` | Secondary surfaces, pills, and subtle badge backings |
 | `--secondary-foreground` | `#191919` | Text on secondary elements |
@@ -30,17 +30,19 @@ A warm, editorial, and human-centered design language built on tactile surfaces,
 | `--muted-foreground` | `#6e6d67` | Secondary/helper text and breadcrumbs |
 | `--accent` | `#f2f1eb` | Interactive list-item hover and selection state |
 | `--accent-foreground` | `#191919` | Text on accent backgrounds |
+| `--destructive` | `#b91c1c` | Critical / destructive actions and alerts |
+| `--destructive-foreground` | `#ffffff` | Text on destructive components |
 | `--border` | `#e8e6df` | Delicate hairline borders and structural dividers |
-| `--input` | `#e8e6df` | Input and form control borders |
-| `--ring` | `#c96442` | Accessibility focus ring |
+| `--input` | `#85837b` | Interactive input and form control borders (≥ 3:1 contrast) |
+| `--ring` | `#b34d2c` | Accessibility focus ring |
 
 #### Status & Signal Colors (Light Mode)
 | Role | Hex Value | Swatch Description |
 |:---|:---|:---|
-| **Success / Safe** | `#788c5d` | Earthy olive / sage green |
-| **Warning / Notice** | `#d97706` | Warm amber kraft |
-| **Critical / Risk** | `#c2410c` | Warm terracotta red / burnt orange |
-| **Info / Probes** | `#6a9bcc` | Soft sky blue |
+| **Success / Safe** | `#4a6330` | Deep earthy olive / sage green |
+| **Warning / Notice** | `#9a4d04` | Deep warm amber kraft |
+| **Critical / Risk** | `#b91c1c` | Deep crimson / terracotta red |
+| **Info / Probes** | `#2d6399` | Deep editorial steel blue |
 
 ---
 
@@ -55,15 +57,17 @@ A warm, editorial, and human-centered design language built on tactile surfaces,
 | `--popover-foreground` | `#faf9f5` | Text inside popovers |
 | `--primary` | `#d97757` | Luminous terracotta accent (primary interactive triggers) |
 | `--primary-hover` | `#e08265` | Luminous terracotta hover |
-| `--primary-foreground` | `#ffffff` | High-contrast text on primary buttons |
+| `--primary-foreground` | `#141413` | High-contrast espresso text on luminous primary buttons |
 | `--secondary` | `#21201e` | Secondary buttons and toolbar surface |
 | `--secondary-foreground` | `#faf9f5` | Text on secondary elements |
 | `--muted` | `#21201e` | Subtle muted backgrounds and inactive tabs |
 | `--muted-foreground` | `#a8a69e` | Soft cloud gray for secondary metadata |
 | `--accent` | `#282724` | List-item hover state and row highlights |
 | `--accent-foreground` | `#faf9f5` | Text on accent backgrounds |
+| `--destructive` | `#f87171` | Luminous coral rose for critical alerts and destructive triggers |
+| `--destructive-foreground` | `#141413` | High-contrast espresso text on destructive buttons |
 | `--border` | `#2c2b28` | Warm hairline border (low eye-strain divider) |
-| `--input` | `#2c2b28` | Input fields and dropdown borders |
+| `--input` | `#7a7871` | Interactive input fields and control borders (≥ 3:1 contrast) |
 | `--ring` | `#d97757` | Terracotta focus halo |
 
 #### Status & Signal Colors (Dark Mode)
@@ -112,12 +116,12 @@ A warm, editorial, and human-centered design language built on tactile surfaces,
 ## 5. Component Styling Rules
 
 1. **Buttons**:
-   * **Primary**: Background `--primary` (`#d97757`), text white, font-medium, rounded-md/lg.
-   * **Secondary**: Background `--secondary`, border 1px `--border`, text `--foreground`, hover:bg-accent.
+   * **Primary**: Background `--primary` (`#b34d2c` light / `#d97757` dark), text `--primary-foreground` (`#ffffff` light / `#141413` dark), font-medium, rounded-md/lg.
+   * **Secondary**: Background `--secondary`, border 1px `--input`, text `--foreground`, hover:bg-accent.
    * **Ghost**: Transparent background, text `--foreground`, hover:bg-muted.
 2. **Cards & Panels**:
    * Background `--card`, border 1px `--border`, rounded-xl, soft shadow.
 3. **Inputs & Selectors**:
-   * Background `--background`, border 1px `--border`, text `--foreground`, focus:ring-1 focus:ring-primary.
+   * Background `--card` or `--background`, border 1px `--input`, text `--foreground`, `focus-visible:ring-2 focus-visible:ring-ring`.
 4. **Terminal / Console**:
    * Dark editorial canvas (`#141413`), border `--border`, font-mono text-xs, soft warm text tokens.

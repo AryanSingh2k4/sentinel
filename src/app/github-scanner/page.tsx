@@ -300,7 +300,7 @@ export default function GitHubScannerPage() {
                 <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
                   Repository target
                 </span>
-                <span className="hidden sm:inline font-mono text-[10px] text-muted-foreground/70">
+                <span className="hidden sm:inline font-mono text-[10px] text-muted-foreground">
                   HTTPS or SSH
                 </span>
               </div>
@@ -316,7 +316,7 @@ export default function GitHubScannerPage() {
                     onChange={(e) => setRepoUrl(e.target.value)}
                     placeholder="https://github.com/owner/repo"
                     aria-label="Repository URL"
-                    className="w-full h-[52px] md:h-[56px] pl-10 pr-4 bg-background border border-border focus:border-primary focus:ring-2 focus:ring-primary/15 rounded-[10px] text-[14px] text-foreground placeholder:text-muted-foreground/60 placeholder:font-mono outline-none transition-shadow font-mono"
+                    className="w-full h-[52px] md:h-[56px] pl-10 pr-4 bg-background border border-input focus:border-primary focus-visible:ring-2 focus-visible:ring-ring rounded-[10px] text-[14px] text-foreground placeholder:text-muted-foreground placeholder:font-mono outline-none transition-shadow font-mono"
                     disabled={startingScan}
                   />
                 </div>
@@ -324,7 +324,7 @@ export default function GitHubScannerPage() {
                 <button
                   type="submit"
                   disabled={!repoUrl.trim() || startingScan}
-                  className="px-6 h-[52px] md:h-[56px] bg-primary hover:bg-primary-hover text-primary-foreground font-medium rounded-[10px] text-[14px] transition-colors border border-transparent disabled:border-border disabled:bg-secondary disabled:text-muted-foreground disabled:hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-100 flex items-center justify-center gap-2 shrink-0 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                  className="px-6 h-[52px] md:h-[56px] bg-primary hover:bg-primary-hover text-primary-foreground font-medium rounded-[10px] text-[14px] transition-colors border border-transparent disabled:border-border disabled:bg-secondary disabled:text-muted-foreground disabled:hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-100 flex items-center justify-center gap-2 shrink-0 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                 >
                   {startingScan ? (
                     <>
@@ -342,7 +342,7 @@ export default function GitHubScannerPage() {
 
               {/* Sample Targets */}
               <div className="flex flex-wrap items-center gap-2 pt-1 text-[12px] text-muted-foreground">
-                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground/80">
+                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
                   Sample repos
                 </span>
                 <button
@@ -385,7 +385,7 @@ export default function GitHubScannerPage() {
           <div className="bg-card border border-border hover:border-primary/40 rounded-[14px] p-5 transition-colors shadow-none">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
-                <span className="block font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground/70 mb-1">
+                <span className="block font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground mb-1">
                   Coverage
                 </span>
                 <span className="text-[12px] font-medium text-muted-foreground">Repositories Audited</span>
@@ -432,7 +432,7 @@ export default function GitHubScannerPage() {
           <div className="bg-card border border-border hover:border-primary/40 rounded-[14px] p-5 transition-colors shadow-none">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
-                <span className="block font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground/70 mb-1">
+                <span className="block font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground mb-1">
                   Detection
                 </span>
                 <span className="text-[12px] font-medium text-muted-foreground">Total Secrets Detected</span>
@@ -454,7 +454,7 @@ export default function GitHubScannerPage() {
           <div className="bg-card border border-border hover:border-primary/40 rounded-[14px] p-5 transition-colors shadow-none">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
-                <span className="block font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground/70 mb-1">
+                <span className="block font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground mb-1">
                   Triage
                 </span>
                 <span className="text-[12px] font-medium text-muted-foreground">False Positives Filtered</span>
@@ -564,7 +564,7 @@ export default function GitHubScannerPage() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search file, commit, key..."
-                    className="h-9 pl-8 pr-8 bg-background border border-border rounded-[8px] text-[12px] text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 w-52 sm:w-64 transition-shadow"
+                    className="h-9 pl-8 pr-8 bg-background border border-input rounded-[8px] text-[12px] text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus-visible:ring-2 focus-visible:ring-ring w-52 sm:w-64 transition-shadow"
                   />
                   {searchQuery && (
                     <button
