@@ -1,0 +1,6 @@
+# Optional development override to expose Redis strictly on localhost.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+services:
+  redis:
+    ports:
+      - "127.0.0.1:6379:6379"
