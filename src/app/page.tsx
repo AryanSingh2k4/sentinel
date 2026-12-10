@@ -641,7 +641,7 @@ export default function Dashboard() {
                     if (scanError) setScanError(null);
                   }}
                   placeholder={scanType === 'web' ? 'e.g. testphp.vulnweb.com or app.example.com' : 'e.g. https://github.com/org/repo.git'}
-                  className="h-10 w-full rounded-[8px] border border-border bg-secondary/50 px-3 text-[14px] text-foreground transition-all placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="h-10 w-full rounded-[8px] border border-input bg-secondary/50 px-3 text-[14px] text-foreground transition-all placeholder:text-muted-foreground focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && scanTarget.trim() && !scanLoading) {
                       document.getElementById('start-scan-btn')?.click();
