@@ -7,6 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import { parseGitTarget } from '@/lib/utils/target-resolver';
+import { resolveContainedPath } from '@/lib/utils/safe-path';
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY || 'dummy_key',
@@ -632,20 +633,12 @@ ${explanation}
   private resolveOriginalCode(filePath: string, reasoning: string, title: string): string {
     const cleanPath = filePath.replace(/:\d+$/, '');
 
-    // 1. Check if file exists in the cloned repository directory
+    // 1. Check if file exists as a regular non-symlink file strictly inside the cloned repository directory
     const tempAuditDir = path.join(os.tmpdir(), `sentinel-audit-${this.context.scanId}`);
-    const auditFileAbs = path.resolve(tempAuditDir, cleanPath);
-    if (fs.existsSync(auditFileAbs) && fs.statSync(auditFileAbs).isFile()) {
+    const safeAuditFile = resolveContainedPath(tempAuditDir, cleanPath, { requireFile: true });
+    if (safeAuditFile) {
       try {
-        return fs.readFileSync(auditFileAbs, 'utf-8');
-      } catch {}
-    }
-
-    // 2. Check local workspace
-    const localAbs = path.resolve(process.cwd(), cleanPath);
-    if (fs.existsSync(localAbs) && fs.statSync(localAbs).isFile()) {
-      try {
-        return fs.readFileSync(localAbs, 'utf-8');
+        return fs.readFileSync(safeAuditFile, 'utf-8');
       } catch {}
     }
 

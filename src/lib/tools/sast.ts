@@ -3,6 +3,7 @@ import path from 'path';
 import os from 'os';
 import { spawn } from 'child_process';
 import OpenAI from 'openai';
+import { resolveContainedPath } from '../utils/safe-path';
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY || 'dummy_key',
@@ -213,21 +214,52 @@ export async function cloneRepository(repoUrl: string, targetDir: string): Promi
 /**
  * Recursively find all source code files in a directory
  */
-function findSourceFiles(dir: string, baseDir: string = dir): string[] {
+function findSourceFiles(dir: string, baseDir: string = dir, realBase?: string): string[] {
   let results: string[] = [];
+  let resolvedRealBase = realBase;
+  if (!resolvedRealBase) {
+    try {
+      resolvedRealBase = fs.realpathSync(baseDir);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.warn(`[SAST] Error resolving base directory ${baseDir}:`, message);
+      return results;
+    }
+  }
+
   try {
     const list = fs.readdirSync(dir);
     for (const file of list) {
       if (IGNORED_DIRS.has(file)) continue;
       const fullPath = path.join(dir, file);
-      const stat = fs.statSync(fullPath);
-      if (stat && stat.isDirectory()) {
-        results = results.concat(findSourceFiles(fullPath, baseDir));
-      } else {
+      let lstat: fs.Stats;
+      try {
+        lstat = fs.lstatSync(fullPath);
+      } catch {
+        continue;
+      }
+      if (lstat.isSymbolicLink()) {
+        continue;
+      }
+      if (lstat.isDirectory()) {
+        const safeDir = resolveContainedPath(baseDir, fullPath, {
+          requireDirectory: true,
+          realBase: resolvedRealBase,
+        });
+        if (safeDir) {
+          results = results.concat(findSourceFiles(fullPath, baseDir, resolvedRealBase));
+        }
+      } else if (lstat.isFile()) {
         const ext = path.extname(file).toLowerCase();
         if (ALLOWED_EXTENSIONS.has(ext)) {
-          // Keep relative path
-          results.push(path.relative(baseDir, fullPath));
+          const safeFile = resolveContainedPath(baseDir, fullPath, {
+            requireFile: true,
+            realBase: resolvedRealBase,
+          });
+          if (safeFile) {
+            // Keep relative path
+            results.push(path.relative(baseDir, fullPath));
+          }
         }
       }
     }
@@ -244,15 +276,30 @@ export async function runSASTScan(
   baseDir: string,
   onFinding: (finding: SASTFinding) => Promise<void> | void
 ): Promise<number> {
-  const files = findSourceFiles(baseDir);
+  let realBase: string;
+  try {
+    realBase = fs.realpathSync(baseDir);
+  } catch {
+    return 0;
+  }
+
+  const files = findSourceFiles(baseDir, baseDir, realBase);
   let findingCount = 0;
   const seenFindings = new Set<string>();
 
   for (const relFile of files) {
     const fullPath = path.join(baseDir, relFile);
+    const safePath = resolveContainedPath(baseDir, fullPath, {
+      requireFile: true,
+      realBase,
+    });
+    if (!safePath) {
+      continue;
+    }
+
     let content = '';
     try {
-      content = fs.readFileSync(fullPath, 'utf-8');
+      content = fs.readFileSync(safePath, 'utf-8');
     } catch {
       continue;
     }
