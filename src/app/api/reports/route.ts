@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/agents/base';
 import { createClient } from '@/lib/supabase/server';
 import { resolveScanTarget } from '@/lib/utils/target-resolver';
 
@@ -8,14 +7,13 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   try {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
 
-    if (!user && process.env.NODE_ENV === 'production') {
+    if (authError || !user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // TODO: In production, filter by authenticated user's operator_id to prevent cross-user data leakage
-    const { data: reports, error } = await supabaseAdmin
+    const { data: reports, error } = await supabase
       .from('reports')
       .select(`
         id,

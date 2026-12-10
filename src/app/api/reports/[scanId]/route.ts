@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/agents/base';
 import { createClient } from '@/lib/supabase/server';
 import { resolveScanTarget } from '@/lib/utils/target-resolver';
 
@@ -10,22 +9,21 @@ export async function GET(
   { params }: { params: Promise<{ scanId: string }> }
 ) {
   try {
+    const supabase = await createClient();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { scanId } = await params;
 
     if (!scanId) {
       return NextResponse.json({ error: 'Scan ID is required' }, { status: 400 });
     }
 
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user && process.env.NODE_ENV === 'production' && process.env.ENFORCE_AUTH === 'true') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    // TODO: In production, verify scan ownership via authenticated user's operator_id
     // 1. Fetch scan
-    const { data: scan, error: scanErr } = await supabaseAdmin
+    const { data: scan, error: scanErr } = await supabase
       .from('scans')
       .select(`
         id,
@@ -43,7 +41,7 @@ export async function GET(
     }
 
     // 2. Fetch report record (if generated)
-    const { data: report } = await supabaseAdmin
+    const { data: report } = await supabase
       .from('reports')
       .select('*')
       .eq('scan_id', scanId)
@@ -52,19 +50,19 @@ export async function GET(
       .maybeSingle();
 
     // 3. Fetch technologies
-    const { data: technologies } = await supabaseAdmin
+    const { data: technologies } = await supabase
       .from('discovered_technologies')
       .select('id, technology, confidence')
       .eq('scan_id', scanId);
 
     // 4. Fetch discovered URLs count
-    const { count: urlCount } = await supabaseAdmin
+    const { count: urlCount } = await supabase
       .from('discovered_urls')
       .select('*', { count: 'exact', head: true })
       .eq('scan_id', scanId);
 
     // 5. Fetch candidate findings
-    const { data: candidateFindings } = await supabaseAdmin
+    const { data: candidateFindings } = await supabase
       .from('candidate_findings')
       .select('*')
       .eq('scan_id', scanId)
@@ -73,7 +71,7 @@ export async function GET(
     // 6. Fetch confirmed findings
     const candidateIds = (candidateFindings || []).map((f: any) => f.id);
     const confirmedFindings = candidateIds.length > 0
-      ? (await supabaseAdmin
+      ? (await supabase
           .from('confirmed_findings')
           .select(`
             id,
@@ -92,7 +90,7 @@ export async function GET(
       : [];
 
     // 6b. Fetch execution events for robust target resolution & telemetry
-    const { data: scanEvents } = await supabaseAdmin
+    const { data: scanEvents } = await supabase
       .from('events')
       .select('payload')
       .eq('scan_id', scanId)
@@ -117,7 +115,7 @@ export async function GET(
     };
 
     // 7. Fetch generated patches from events
-    const { data: patchEvents } = await supabaseAdmin
+    const { data: patchEvents } = await supabase
       .from('events')
       .select('payload')
       .eq('scan_id', scanId)

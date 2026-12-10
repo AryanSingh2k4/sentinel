@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/agents/base';
 import { createClient } from '@/lib/supabase/server';
 import { resolveScanTarget, isPlaceholder } from '@/lib/utils/target-resolver';
 
@@ -8,14 +7,14 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   try {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
 
-    if (!user && process.env.NODE_ENV === 'production') {
+    if (authError || !user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Bypass RLS to fetch scans and targets
-    const { data: rawScans } = await supabaseAdmin
+    // Fetch scans and targets scoped by RLS
+    const { data: rawScans } = await supabase
       .from('scans')
       .select(`
         id,
@@ -41,11 +40,11 @@ export async function GET() {
 
     if (missingTargetScanIds.length > 0) {
       const [eventsRes, reportsRes] = await Promise.all([
-        supabaseAdmin
+        supabase
           .from('events')
           .select('scan_id, payload')
           .in('scan_id', missingTargetScanIds),
-        supabaseAdmin
+        supabase
           .from('reports')
           .select('scan_id, title, summary')
           .in('scan_id', missingTargetScanIds),
@@ -92,18 +91,18 @@ export async function GET() {
     });
 
     // Fetch discovered technologies
-    const { data: technologies } = await supabaseAdmin
+    const { data: technologies } = await supabase
       .from('discovered_technologies')
       .select('id, technology, confidence');
 
     // Fetch candidate findings
-    const { data: findings } = await supabaseAdmin
+    const { data: findings } = await supabase
       .from('candidate_findings')
       .select('id, title, severity, confidence, reasoning, created_at')
       .order('created_at', { ascending: false });
 
     // Fetch confirmed findings
-    const { data: confirmedFindings } = await supabaseAdmin
+    const { data: confirmedFindings } = await supabase
       .from('confirmed_findings')
       .select(`
         id,

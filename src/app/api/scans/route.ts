@@ -1,16 +1,14 @@
 import { NextResponse } from 'next/server';
 import { scanQueue, webQueue, gitQueue } from '@/lib/queue/bull';
 import { createClient } from '@/lib/supabase/server';
-import { supabaseAdmin } from '@/lib/agents/base';
 import { parseGitTarget } from '@/lib/utils/target-resolver';
 
 export async function POST(req: Request) {
   try {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
 
-    // In production, enforce authentication if needed. Bypassed for local/hackathon testing.
-    if (!user && process.env.NODE_ENV === 'production' && process.env.ENFORCE_AUTH === 'true') {
+    if (authError || !user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -21,24 +19,41 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Target URL or Repository is required' }, { status: 400 });
     }
 
+    const { data: operator, error: operatorError } = await supabase
+      .from('operators')
+      .select('id')
+      .eq('auth_user_id', user.id)
+      .maybeSingle();
+
+    if (operatorError) {
+      console.error('Operator lookup error in Supabase:', operatorError);
+      throw operatorError;
+    }
+
+    if (!operator) {
+      return NextResponse.json({ error: 'Operator record not found' }, { status: 403 });
+    }
+
     const gitInfo = parseGitTarget(target);
     const targetType = body.targetType || (gitInfo.isGit ? 'git' : 'web');
     const baseUrl = gitInfo.isGit
       ? gitInfo.httpUrl
       : (target.startsWith('http') ? target : `https://${target}`);
 
-    // 1. Resolve or create target in `targets` table (guaranteed not null)
-    let { data: existingTarget } = await supabaseAdmin
+    // 1. Resolve or create target in `targets` table scoped to the authenticated operator
+    let { data: existingTarget } = await supabase
       .from('targets')
       .select('id, domain, base_url')
+      .eq('operator_id', operator.id)
       .eq('domain', target)
       .limit(1)
       .maybeSingle();
 
     if (!existingTarget && gitInfo.isGit && gitInfo.fullName) {
-      const { data: byFullName } = await supabaseAdmin
+      const { data: byFullName } = await supabase
         .from('targets')
         .select('id, domain, base_url')
+        .eq('operator_id', operator.id)
         .eq('domain', gitInfo.fullName)
         .limit(1)
         .maybeSingle();
@@ -46,24 +61,12 @@ export async function POST(req: Request) {
     }
 
     if (!existingTarget) {
-      let operatorId: string | null = null;
-      if (user) {
-        const { data: operator } = await supabaseAdmin
-          .from('operators')
-          .select('id')
-          .eq('auth_user_id', user.id)
-          .maybeSingle();
-        if (operator) {
-          operatorId = operator.id;
-        }
-      }
-
-      const { data: newTarget, error: targetError } = await supabaseAdmin
+      const { data: newTarget, error: targetError } = await supabase
         .from('targets')
         .insert({
           domain: target,
           base_url: baseUrl,
-          operator_id: operatorId,
+          operator_id: operator.id,
           status: 'verified',
         })
         .select()
@@ -80,7 +83,7 @@ export async function POST(req: Request) {
 
     // 2. Insert scan record with linked target_id and profile
     const profile = targetType === 'git' ? 'git-repo' : 'standard';
-    const { data: scan, error: scanError } = await supabaseAdmin
+    const { data: scan, error: scanError } = await supabase
       .from('scans')
       .insert({
         target_id: targetId,
