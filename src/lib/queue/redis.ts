@@ -1,18 +1,48 @@
+import fs from 'fs';
 import { Redis, RedisOptions } from 'ioredis';
 
 const REDIS_URL = process.env.REDIS_URL || 'redis://localhost:6379';
 
-const redisOptions: RedisOptions = {
-  maxRetriesPerRequest: null,
-  enableReadyCheck: false,
-};
-
-// Enable TLS for cloud Redis providers (e.g. Upstash, Redis Cloud) using rediss://
-if (REDIS_URL.startsWith('rediss://')) {
-  redisOptions.tls = {
-    rejectUnauthorized: false,
+export function buildRedisOptions(
+  redisUrl: string = REDIS_URL,
+  env: Record<string, string | undefined> = process.env
+): RedisOptions {
+  const redisOptions: RedisOptions = {
+    maxRetriesPerRequest: null,
+    enableReadyCheck: false,
   };
+
+  // Enable strict TLS for cloud or self-hosted Redis providers using rediss://
+  if (/^rediss:\/\//i.test(redisUrl)) {
+    const tlsOptions: NonNullable<RedisOptions['tls']> = {
+      rejectUnauthorized: true,
+    };
+
+    const caCerts: string[] = [];
+
+    const inlineCaCert = env.REDIS_TLS_CA_CERT?.trim();
+    if (inlineCaCert) {
+      caCerts.push(inlineCaCert.replace(/\\n/g, '\n'));
+    }
+
+    const caCertPath = env.REDIS_TLS_CA_CERT_PATH?.trim();
+    if (caCertPath) {
+      caCerts.push(fs.readFileSync(caCertPath, 'utf8'));
+    }
+
+    if (caCerts.length === 1) {
+      tlsOptions.ca = caCerts[0];
+    } else if (caCerts.length > 1) {
+      tlsOptions.ca = caCerts;
+    }
+
+    redisOptions.tls = tlsOptions;
+  }
+
+  return redisOptions;
 }
+
+const redisOptions = buildRedisOptions(REDIS_URL, process.env);
 
 // Re-use connection in development to prevent too many connections
 const globalForRedis = global as unknown as { redis: Redis };
