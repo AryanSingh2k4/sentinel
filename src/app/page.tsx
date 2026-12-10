@@ -60,6 +60,20 @@ interface ConfirmedFinding {
   } | null;
 }
 
+interface DashboardMetrics {
+  activeScanCount: number;
+  criticalConfirmedCount: number;
+  pendingReviewCount: number;
+  verifiedCount: number;
+}
+
+interface DashboardTotals {
+  scansTotal: number;
+  technologiesTotal: number;
+  findingsTotal: number;
+  confirmedFindingsTotal: number;
+}
+
 export default function Dashboard() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
@@ -67,6 +81,8 @@ export default function Dashboard() {
   const [techFindings, setTechFindings] = useState<TechFinding[]>([]);
   const [findings, setFindings] = useState<Finding[]>([]);
   const [confirmedFindings, setConfirmedFindings] = useState<ConfirmedFinding[]>([]);
+  const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
+  const [totals, setTotals] = useState<DashboardTotals | null>(null);
   const [scanModalOpen, setScanModalOpen] = useState(false);
   const [scanTarget, setScanTarget] = useState('');
   const [scanType, setScanType] = useState<'web' | 'git'>('web');
@@ -78,6 +94,8 @@ export default function Dashboard() {
   const router = useRouter();
   const dropdownRef = useRef<HTMLDivElement>(null);
   const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const showAllTechRef = useRef(false);
+  const fetchRequestIdRef = useRef(0);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -99,21 +117,36 @@ export default function Dashboard() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = async (includeAllTechOverride?: boolean) => {
+    const requestId = ++fetchRequestIdRef.current;
+    const includeAllTech = includeAllTechOverride ?? showAllTechRef.current;
+    const endpoint = includeAllTech ? '/api/dashboard?includeAllTech=true' : '/api/dashboard';
+
     try {
-      const res = await fetch('/api/dashboard');
-      if (res.ok) {
+      const res = await fetch(endpoint);
+      if (res.ok && requestId === fetchRequestIdRef.current) {
         const data = await res.json();
         if (data.scans) setScans(data.scans);
         if (data.technologies) setTechFindings(data.technologies);
         if (data.findings) setFindings(data.findings);
         if (data.confirmedFindings) setConfirmedFindings(data.confirmedFindings);
+        if (data.metrics) setMetrics(data.metrics);
+        if (data.totals) setTotals(data.totals);
       }
     } catch (err) {
       console.error("Failed to fetch dashboard data", err);
     } finally {
-      setIsLoading(false);
+      if (requestId === fetchRequestIdRef.current) {
+        setIsLoading(false);
+      }
     }
+  };
+
+  const handleToggleShowAllTech = () => {
+    const nextShowAllTech = !showAllTech;
+    showAllTechRef.current = nextShowAllTech;
+    setShowAllTech(nextShowAllTech);
+    fetchDashboardData(nextShowAllTech);
   };
 
   // Fetch real-time dashboard data
@@ -198,14 +231,24 @@ export default function Dashboard() {
     'PATCH',
     'REPORTING',
   ]);
-  const activeScanCount = scans.filter((scan) =>
+  const fallbackActiveScanCount = scans.filter((scan) =>
     activeScanStatuses.has((scan.status || '').toUpperCase())
   ).length;
-  const pendingReviewCount = Math.max(0, findings.length - confirmedFindings.length);
-  const criticalConfirmedCount = confirmedFindings.filter(
+  const fallbackPendingReviewCount = Math.max(0, findings.length - confirmedFindings.length);
+  const fallbackCriticalConfirmedCount = confirmedFindings.filter(
     (finding) => finding.confirmed && ['critical', 'high'].includes(finding.severity)
   ).length;
-  const verifiedCount = confirmedFindings.filter((finding) => finding.confirmed).length;
+  const fallbackVerifiedCount = confirmedFindings.filter((finding) => finding.confirmed).length;
+
+  const activeScanCount = metrics?.activeScanCount ?? fallbackActiveScanCount;
+  const pendingReviewCount = metrics?.pendingReviewCount ?? fallbackPendingReviewCount;
+  const criticalConfirmedCount = metrics?.criticalConfirmedCount ?? fallbackCriticalConfirmedCount;
+  const verifiedCount = metrics?.verifiedCount ?? fallbackVerifiedCount;
+
+  const scansTotal = totals?.scansTotal ?? scans.length;
+  const technologiesTotal = totals?.technologiesTotal ?? techFindings.length;
+  const findingsTotal = totals?.findingsTotal ?? findings.length;
+  const confirmedFindingsTotal = totals?.confirmedFindingsTotal ?? confirmedFindings.length;
 
   return (
     <div className="min-h-screen w-full min-w-0 max-w-full overflow-x-hidden bg-background font-sans text-foreground transition-colors duration-150">
@@ -306,7 +349,7 @@ export default function Dashboard() {
           <div className="min-w-0 max-w-full overflow-hidden rounded-[16px] border border-border bg-card">
             <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
               <h3 className="font-serif text-[18px] font-normal tracking-tight text-foreground">Recent Scans</h3>
-              <span className="font-mono text-[12px] tabular-nums text-muted-foreground">{scans.length} total</span>
+              <span className="font-mono text-[12px] tabular-nums text-muted-foreground">{scansTotal} total</span>
             </div>
             <div className="min-w-0 max-w-full overflow-x-auto">
               <table className="w-full min-w-[560px] text-left text-[13px]">
@@ -385,7 +428,7 @@ export default function Dashboard() {
           <div className="min-w-0 max-w-full overflow-hidden rounded-[16px] border border-border bg-card">
             <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
               <h3 className="font-serif text-[18px] font-normal tracking-tight text-foreground">Discovered Technologies</h3>
-              <span className="font-mono text-[12px] tabular-nums text-muted-foreground">{techFindings.length} discovered</span>
+              <span className="font-mono text-[12px] tabular-nums text-muted-foreground">{technologiesTotal} discovered</span>
             </div>
             <div className="min-w-0 max-w-full overflow-x-auto">
               <table className="w-full min-w-[560px] text-left text-[13px]">
@@ -425,14 +468,14 @@ export default function Dashboard() {
                       </td>
                     </tr>
                   ))}
-                  {techFindings.length > 5 && (
+                  {technologiesTotal > 5 && (
                     <tr>
                       <td colSpan={4} className="border-t border-border px-6 py-3 text-center">
                         <button 
-                          onClick={() => setShowAllTech(!showAllTech)}
+                          onClick={handleToggleShowAllTech}
                           className="inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] px-2 py-1 text-[12px] font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                         >
-                          {showAllTech ? 'Show Less' : `Show All (${techFindings.length})`}
+                          {showAllTech ? 'Show Less' : `Show All (${technologiesTotal})`}
                           <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showAllTech ? 'rotate-180' : ''}`} />
                         </button>
                       </td>
@@ -449,7 +492,7 @@ export default function Dashboard() {
         <div className="min-w-0 max-w-full overflow-hidden rounded-[16px] border border-border bg-card">
           <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
             <h3 className="font-serif text-[18px] font-normal tracking-tight text-foreground">Candidate Findings (Nuclei Engine)</h3>
-            <span className="shrink-0 font-mono text-[12px] tabular-nums text-muted-foreground">{findings.length} results</span>
+            <span className="shrink-0 font-mono text-[12px] tabular-nums text-muted-foreground">{findingsTotal} results</span>
           </div>
           <div className="min-w-0 max-w-full overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-[13px]">
@@ -513,7 +556,7 @@ export default function Dashboard() {
               </div>
               <h3 className="font-serif text-[18px] font-normal tracking-tight text-foreground">AI-assisted Verified Findings</h3>
             </div>
-            <span className="font-mono text-[12px] text-muted-foreground">Validated by Sentinel Triage</span>
+            <span className="font-mono text-[12px] tabular-nums text-muted-foreground">{confirmedFindingsTotal} total · Validated by Sentinel Triage</span>
           </div>
           <div className="min-w-0 max-w-full overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-[13px]">
