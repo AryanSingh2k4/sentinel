@@ -245,5 +245,59 @@ describe('Target Resolver Utility', () => {
       expect(res.display).toBe('http://sub.domain.co.uk:8080/path?param=1');
       expect(res.baseUrl).toBe('http://sub.domain.co.uk:8080/path?param=1');
     });
+
+    it('formats placeholder and null scans as Active Target identically to formatTargetDisplay', () => {
+      const cases = [
+        null,
+        { id: 'c3231dfa-b2ef-4a25-93cc-7fe6e62bde01' },
+        { id: 'scan-1', target: 'Unknown Target' },
+        { id: 'scan-2', targets: { domain: 'n/a' } },
+      ];
+
+      for (const scan of cases) {
+        const res = resolveScanTarget(scan);
+        expect(res.display).toBe('Active Target');
+        expect(res.shortDisplay).toBe('Active Target');
+        expect(res.display).toBe(formatTargetDisplay(res.raw));
+        expect(res.shortDisplay).toBe(formatTargetDisplay(res.raw, { shortGit: true }));
+      }
+    });
+
+    it('matches formatTargetDisplay output across git, web, and subgroup targets', () => {
+      const targets = [
+        'https://github.com/octocat/Hello-World.git',
+        'git@github.com:AryanSingh2k4/sentinel.git',
+        'octocat/Hello-World',
+        'https://gitlab.com/group/subgroup/project.git',
+        'http://testphp.vulnweb.com',
+      ];
+
+      for (const target of targets) {
+        const res = resolveScanTarget({ target });
+        expect(res.display).toBe(formatTargetDisplay(res.raw));
+        expect(res.shortDisplay).toBe(formatTargetDisplay(res.raw, { shortGit: true }));
+      }
+    });
+
+    it('invokes git regex parsing only once per resolveScanTarget call', () => {
+      const matchSpy = jest.spyOn(String.prototype, 'match');
+      try {
+        // SSH URL matches Pattern 1 on the first regex check in parseGitTarget
+        resolveScanTarget({ target: 'git@github.com:octocat/Hello-World.git' });
+        expect(matchSpy).toHaveBeenCalledTimes(1);
+
+        matchSpy.mockClear();
+        // HTTPS GitHub URL checks Pattern 1 then matches Pattern 2 (2 regex checks total, not 6)
+        resolveScanTarget({ target: 'https://github.com/octocat/Hello-World.git' });
+        expect(matchSpy).toHaveBeenCalledTimes(2);
+
+        matchSpy.mockClear();
+        // Non-git web URL checks all 3 patterns in parseGitTarget once (3 checks total, not 9)
+        resolveScanTarget({ target: 'https://example.com/app' });
+        expect(matchSpy).toHaveBeenCalledTimes(3);
+      } finally {
+        matchSpy.mockRestore();
+      }
+    });
   });
 });

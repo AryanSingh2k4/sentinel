@@ -16,10 +16,13 @@ function formatDuration(startedAt: string | null, completedAt: string | null): s
   return `${mins}m ${secs}s`;
 }
 
+type ResolvedScanTarget = ReturnType<typeof resolveScanTarget>;
+
 function parseSecretFinding(
   finding: any,
   confirmedMap: Map<string, any>,
-  scanMap: Map<string, any>
+  scanMap: Map<string, any>,
+  getResolvedScanTarget: (scan: any) => ResolvedScanTarget
 ) {
   const reasoning = finding.reasoning || '';
   const title = finding.title || '';
@@ -101,7 +104,7 @@ function parseSecretFinding(
     : 'PENDING';
 
   // Target repo domain / URL cleanly resolved
-  const resolved = resolveScanTarget(scan);
+  const resolved = getResolvedScanTarget(scan);
   let repoTarget = resolved.display;
   if (!repoTarget || isPlaceholder(repoTarget)) {
     const gitInfo = parseGitTarget(finding.reasoning);
@@ -204,6 +207,27 @@ export async function GET() {
       scanMap.set(scan.id, scan);
     });
 
+    // Memoize resolveScanTarget per scan.id (and once for null/unmatched scans)
+    const resolvedTargetCache = new Map<string, ResolvedScanTarget>();
+    let cachedNullTarget: ResolvedScanTarget | null = null;
+    const getResolvedScanTarget = (scan: any): ResolvedScanTarget => {
+      if (!scan) {
+        if (!cachedNullTarget) {
+          cachedNullTarget = resolveScanTarget(null);
+        }
+        return cachedNullTarget;
+      }
+      if (scan.id) {
+        let resolved = resolvedTargetCache.get(scan.id);
+        if (!resolved) {
+          resolved = resolveScanTarget(scan);
+          resolvedTargetCache.set(scan.id, resolved);
+        }
+        return resolved;
+      }
+      return resolveScanTarget(scan);
+    };
+
     // Build confirmed findings map by candidate_finding_id
     const confirmedMap = new Map<string, any>();
     (confirmedFindings || []).forEach((cf) => {
@@ -233,12 +257,42 @@ export async function GET() {
 
     // 5. Parse all secret findings into clean structures
     const secretsInventory = secretFindings.map((f: any) =>
-      parseSecretFinding(f, confirmedMap, scanMap)
+      parseSecretFinding(f, confirmedMap, scanMap, getResolvedScanTarget)
     );
 
-    // 6. Filter for Git scans
-    const scanIdsWithSecrets = new Set(secretsInventory.map((s) => s.scanId).filter(Boolean));
+    // 6. Pre-aggregate per-scan counts and overall metrics in a single O(S) pass
+    const scanStatsMap = new Map<string, { secretsCount: number; verifiedCount: number }>();
+    let verifiedActiveKeysCount = 0;
+    let falsePositivesFilteredCount = 0;
+    const detectorBreakdown: Record<string, number> = {};
 
+    for (const s of secretsInventory) {
+      const isVerifiedActive = s.verifiedLive && !s.isFalsePositive;
+      if (isVerifiedActive) {
+        verifiedActiveKeysCount++;
+      }
+      if (s.isFalsePositive) {
+        falsePositivesFilteredCount++;
+      }
+      const d = s.detector || 'Pattern Heuristic';
+      detectorBreakdown[d] = (detectorBreakdown[d] || 0) + 1;
+
+      if (s.scanId) {
+        let stats = scanStatsMap.get(s.scanId);
+        if (!stats) {
+          stats = { secretsCount: 0, verifiedCount: 0 };
+          scanStatsMap.set(s.scanId, stats);
+        }
+        stats.secretsCount++;
+        if (isVerifiedActive) {
+          stats.verifiedCount++;
+        }
+      }
+    }
+
+    const totalSecretsCount = secretsInventory.length;
+
+    // 7. Filter for Git scans
     const isGitTarget = (domainOrUrl: string) => {
       if (!domainOrUrl) return false;
       const d = domainOrUrl.toLowerCase();
@@ -254,48 +308,27 @@ export async function GET() {
     };
 
     const gitScans = (scans || []).filter((scan: any) => {
-      if (scanIdsWithSecrets.has(scan.id)) return true;
+      if (scanStatsMap.has(scan.id)) return true;
       if (scan.status === 'SECRETS' || scan.status === 'SECRET_SCAN') return true;
-      const resolved = resolveScanTarget(scan);
+      const resolved = getResolvedScanTarget(scan);
       return resolved.targetType === 'git' || isGitTarget(resolved.raw);
     });
 
-    // 7. Calculate metrics
+    // 8. Calculate repository count metric
     const uniqueRepoTargets = new Set<string>();
     gitScans.forEach((scan: any) => {
-      const resolved = resolveScanTarget(scan);
+      const resolved = getResolvedScanTarget(scan);
       if (resolved.display && !isPlaceholder(resolved.display)) {
         uniqueRepoTargets.add(resolved.display);
       }
     });
     const totalRepositoriesAudited = uniqueRepoTargets.size > 0 ? uniqueRepoTargets.size : gitScans.length;
 
-    // Verified live active keys
-    const verifiedActiveKeysCount = secretsInventory.filter(
-      (s) => s.verifiedLive && !s.isFalsePositive
-    ).length;
-
-    const totalSecretsCount = secretsInventory.length;
-
-    // False positives filtered by AI triage
-    const falsePositivesFilteredCount = secretsInventory.filter(
-      (s) => s.isFalsePositive
-    ).length;
-
-    // Breakdown by detector
-    const detectorBreakdown: Record<string, number> = {};
-    secretsInventory.forEach((s) => {
-      const d = s.detector || 'Pattern Heuristic';
-      detectorBreakdown[d] = (detectorBreakdown[d] || 0) + 1;
-    });
-
-    // 8. Build Git Scan History
+    // 9. Build Git Scan History with O(1) per-scan count lookups
     const scanHistory = gitScans.map((scan: any) => {
-      const resolved = resolveScanTarget(scan);
+      const resolved = getResolvedScanTarget(scan);
       const domain = resolved.display;
-
-      const scanSecrets = secretsInventory.filter((s) => s.scanId === scan.id);
-      const verifiedCount = scanSecrets.filter((s) => s.verifiedLive && !s.isFalsePositive).length;
+      const stats = scanStatsMap.get(scan.id);
 
       return {
         id: scan.id,
@@ -306,8 +339,8 @@ export async function GET() {
         started_at: scan.started_at,
         completed_at: scan.completed_at,
         duration: formatDuration(scan.started_at, scan.completed_at),
-        secretsCount: scanSecrets.length,
-        verifiedCount,
+        secretsCount: stats ? stats.secretsCount : 0,
+        verifiedCount: stats ? stats.verifiedCount : 0,
       };
     });
 
