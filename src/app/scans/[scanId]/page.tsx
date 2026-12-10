@@ -43,6 +43,8 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { formatTargetDisplay } from '@/lib/utils/target-resolver';
 import { useToast } from '@/components/Toast';
+import { SearchInput } from '@/components/ui/SearchInput';
+import { AlertBanner } from '@/components/ui/AlertBanner';
 
 // Types
 interface ScanMeta {
@@ -1222,16 +1224,17 @@ export default function ScanConsolePage() {
                 ))}
               </div>
 
-              <div className="relative w-44">
-                <Search className="h-3 w-3 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  type="text"
-                  placeholder="Filter logs..."
-                  value={logSearchQuery}
-                  onChange={(e) => setLogSearchQuery(e.target.value)}
-                  className="w-full h-7 bg-card border border-border rounded-md pl-7 pr-3 text-[11px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/60"
-                />
-              </div>
+              <SearchInput
+                label="Filter scan logs"
+                value={logSearchQuery}
+                onChange={(e) => setLogSearchQuery(e.target.value)}
+                onClear={() => setLogSearchQuery('')}
+                clearLabel="Clear log filter"
+                placeholder="Filter logs..."
+                className="w-44"
+                iconClassName="left-2.5 h-3 w-3"
+                inputClassName="h-7 rounded-md bg-card pl-7 pr-7 text-[11px] focus:border-primary/60 focus:ring-0"
+              />
             </div>
 
             {/* Terminal Body */}
@@ -1416,16 +1419,15 @@ export default function ScanConsolePage() {
             {activeTab === 'urls' && (
               <div className="flex-1 flex flex-col min-h-0">
                 <div className="p-3 border-b border-border bg-card">
-                  <div className="relative">
-                    <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <input
-                      type="text"
-                      placeholder="Search mapped endpoints..."
-                      value={urlSearch}
-                      onChange={(e) => setUrlSearch(e.target.value)}
-                      className="w-full h-8 bg-muted border border-border rounded-lg pl-8 pr-3 text-[12px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/60"
-                    />
-                  </div>
+                  <SearchInput
+                    label="Search mapped endpoints"
+                    value={urlSearch}
+                    onChange={(e) => setUrlSearch(e.target.value)}
+                    onClear={() => setUrlSearch('')}
+                    clearLabel="Clear mapped endpoints search"
+                    placeholder="Search mapped endpoints..."
+                    inputClassName="h-8 bg-muted rounded-lg focus:border-primary/60 focus:ring-0"
+                  />
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-3 space-y-2">
@@ -1488,16 +1490,15 @@ export default function ScanConsolePage() {
             {activeTab === 'techs' && (
               <div className="flex-1 flex flex-col min-h-0">
                 <div className="p-3 border-b border-border bg-card">
-                  <div className="relative">
-                    <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <input
-                      type="text"
-                      placeholder="Search technologies..."
-                      value={techSearch}
-                      onChange={(e) => setTechSearch(e.target.value)}
-                      className="w-full h-8 bg-muted border border-border rounded-lg pl-8 pr-3 text-[12px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/60"
-                    />
-                  </div>
+                  <SearchInput
+                    label="Search discovered technologies"
+                    value={techSearch}
+                    onChange={(e) => setTechSearch(e.target.value)}
+                    onClear={() => setTechSearch('')}
+                    clearLabel="Clear technologies search"
+                    placeholder="Search technologies..."
+                    inputClassName="h-8 bg-muted rounded-lg focus:border-primary/60 focus:ring-0"
+                  />
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-3 space-y-2">
@@ -1753,10 +1754,13 @@ export default function ScanConsolePage() {
               will immediately halt crawler subtasks, tool executions, and LLM validation.
             </p>
             {cancelError && (
-              <div className="mb-4 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-[12px] flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 shrink-0" />
-                <span>{cancelError}</span>
-              </div>
+              <AlertBanner
+                variant="error"
+                icon={<AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0" />}
+                className="mb-4 items-center gap-2 rounded-lg text-[12px]"
+              >
+                {cancelError}
+              </AlertBanner>
             )}
             <div className="flex items-center justify-end gap-2.5">
               <button

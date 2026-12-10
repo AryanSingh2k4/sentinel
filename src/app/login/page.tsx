@@ -1,11 +1,9 @@
 'use client';
 
-import { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  AlertCircle,
   ArrowRight,
-  CheckCircle2,
   Eye,
   EyeOff,
   GitPullRequest,
@@ -20,6 +18,8 @@ import { createClient } from '@/lib/supabase/client';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { LoginScene } from '@/components/LoginScene';
 import { SentinelLogo } from '@/components/SentinelLogo';
+import { FormField } from '@/components/ui/FormField';
+import { AlertBanner } from '@/components/ui/AlertBanner';
 
 function Brand() {
   return (
@@ -52,60 +52,12 @@ function GoogleMark() {
   );
 }
 
-interface FieldProps {
-  id: string;
-  label: string;
-  type: string;
-  value: string;
-  onChange: (event: ChangeEvent<HTMLInputElement>) => void;
-  placeholder: string;
-  autoComplete?: string;
-  icon: ReactNode;
-  trailing?: ReactNode;
-  disabled?: boolean;
-}
-
-function Field({
-  id,
-  label,
-  type,
-  value,
-  onChange,
-  placeholder,
-  autoComplete,
-  icon,
-  trailing,
-  disabled,
-}: FieldProps) {
-  return (
-    <div className="space-y-2">
-      <label
-        htmlFor={id}
-        className="block font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground"
-      >
-        {label}
-      </label>
-      <div className="relative">
-        <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground">
-          {icon}
-        </span>
-        <input
-          id={id}
-          type={type}
-          value={value}
-          onChange={onChange}
-          placeholder={placeholder}
-          autoComplete={autoComplete}
-          disabled={disabled}
-          className="h-12 w-full rounded-[10px] border border-border bg-card pl-11 pr-11 text-[14px] text-foreground shadow-[0_1px_0_rgba(26,25,23,0.02)] transition-colors placeholder:text-muted-foreground/60 hover:border-border/80 focus:border-primary/60 focus:outline-none focus:ring-4 focus:ring-primary/10 disabled:cursor-not-allowed disabled:opacity-60"
-        />
-        {trailing ? (
-          <div className="absolute right-2 top-1/2 -translate-y-1/2">{trailing}</div>
-        ) : null}
-      </div>
-    </div>
-  );
-}
+type LoginInvalidFields = {
+  name?: boolean;
+  email?: boolean;
+  password?: boolean;
+  confirmPassword?: boolean;
+};
 
 export default function LoginPage() {
   const [name, setName] = useState('');
@@ -113,6 +65,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [invalidFields, setInvalidFields] = useState<LoginInvalidFields>({});
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -120,6 +73,11 @@ export default function LoginPage() {
   const [isResettingPassword, setIsResettingPassword] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
+  const errorBannerId = useId();
+
+  const clearFieldError = (field: keyof LoginInvalidFields) => {
+    setInvalidFields((prev) => (prev[field] ? { ...prev, [field]: false } : prev));
+  };
 
   const handleGoogleLogin = async () => {
     setGoogleLoading(true);
@@ -142,12 +100,14 @@ export default function LoginPage() {
   const handleEmailLogin = async (event: FormEvent) => {
     event.preventDefault();
     if (!email || !password) {
+      setInvalidFields({ email: !email, password: !password });
       setError('Email and password are required');
       return;
     }
 
     setLoading(true);
     setError(null);
+    setInvalidFields({});
 
     const supabase = createClient();
     const { error } = await supabase.auth.signInWithPassword({
@@ -156,6 +116,7 @@ export default function LoginPage() {
     });
 
     if (error) {
+      setInvalidFields({ email: true, password: true });
       setError(error.message);
       setLoading(false);
     } else {
@@ -167,12 +128,14 @@ export default function LoginPage() {
   const handleResetPassword = async (event: FormEvent) => {
     event.preventDefault();
     if (!email) {
+      setInvalidFields({ email: true });
       setError('Email is required');
       return;
     }
 
     setLoading(true);
     setError(null);
+    setInvalidFields({});
     setSuccessMsg(null);
 
     const supabase = createClient();
@@ -181,6 +144,7 @@ export default function LoginPage() {
     });
 
     if (error) {
+      setInvalidFields({ email: true });
       setError(error.message);
       setLoading(false);
     } else {
@@ -192,20 +156,29 @@ export default function LoginPage() {
   const handleSignUp = async (event: FormEvent) => {
     event.preventDefault();
     if (!email || !password || !confirmPassword || !name) {
+      setInvalidFields({
+        name: !name,
+        email: !email,
+        password: !password,
+        confirmPassword: !confirmPassword,
+      });
       setError('Name, email, and both password fields are required');
       return;
     }
     if (password.length < 8) {
+      setInvalidFields({ password: true });
       setError('Password must be at least 8 characters');
       return;
     }
     if (password !== confirmPassword) {
+      setInvalidFields({ password: true, confirmPassword: true });
       setError('Passwords do not match');
       return;
     }
 
     setLoading(true);
     setError(null);
+    setInvalidFields({});
     setSuccessMsg(null);
 
     const supabase = createClient();
@@ -221,6 +194,7 @@ export default function LoginPage() {
     });
 
     if (error) {
+      setInvalidFields({ email: true });
       setError(error.message);
       setLoading(false);
     } else {
@@ -343,6 +317,7 @@ export default function LoginPage() {
                     onClick={() => {
                       setIsSignUp(false);
                       setError(null);
+                      setInvalidFields({});
                       setSuccessMsg(null);
                     }}
                     className={`h-9 rounded-full text-[12px] font-medium transition-all ${
@@ -358,6 +333,7 @@ export default function LoginPage() {
                     onClick={() => {
                       setIsSignUp(true);
                       setError(null);
+                      setInvalidFields({});
                       setSuccessMsg(null);
                     }}
                     className={`h-9 rounded-full text-[12px] font-medium transition-all ${
@@ -395,6 +371,7 @@ export default function LoginPage() {
             )}
 
             <form
+              noValidate
               onSubmit={
                 isResettingPassword
                   ? handleResetPassword
@@ -405,92 +382,110 @@ export default function LoginPage() {
               className="space-y-4"
             >
               {isSignUp && (
-                <Field
+                <FormField
                   id="name"
                   label="Full name"
                   type="text"
                   value={name}
-                  onChange={(event) => setName(event.target.value)}
+                  onChange={(event) => {
+                    setName(event.target.value);
+                    clearFieldError('name');
+                  }}
                   placeholder="Ada Lovelace"
                   autoComplete="name"
+                  required
+                  invalid={Boolean(invalidFields.name)}
+                  aria-describedby={invalidFields.name && error ? errorBannerId : undefined}
                   icon={<User className="h-4 w-4" />}
                   disabled={loading}
                 />
               )}
 
-              <Field
+              <FormField
                 id="email"
                 label="Email address"
                 type="email"
                 value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  clearFieldError('email');
+                }}
                 placeholder="you@company.com"
                 autoComplete="email"
+                required
+                invalid={Boolean(invalidFields.email)}
+                aria-describedby={invalidFields.email && error ? errorBannerId : undefined}
                 icon={<Mail className="h-4 w-4" />}
                 disabled={loading}
               />
 
               {!isResettingPassword && (
-                <div className="space-y-2">
-                  <Field
-                    id="password"
-                    label="Password"
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    placeholder="••••••••"
-                    autoComplete={isSignUp ? 'new-password' : 'current-password'}
-                    icon={<Lock className="h-4 w-4" />}
-                    disabled={loading}
-                    trailing={
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((value) => !value)}
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-                      >
-                        {showPassword ? (
-                          <EyeOff className="h-4 w-4" />
-                        ) : (
-                          <Eye className="h-4 w-4" />
-                        )}
-                      </button>
-                    }
-                  />
-                  {isSignUp && (
-                    <p className="text-[10.5px] leading-4 text-muted-foreground">
-                      Use at least 8 characters.
-                    </p>
-                  )}
-                </div>
+                <FormField
+                  id="password"
+                  label="Password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    clearFieldError('password');
+                  }}
+                  placeholder="••••••••"
+                  autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                  required
+                  invalid={Boolean(invalidFields.password)}
+                  aria-describedby={invalidFields.password && error ? errorBannerId : undefined}
+                  hint={isSignUp ? 'Use at least 8 characters.' : undefined}
+                  icon={<Lock className="h-4 w-4" />}
+                  disabled={loading}
+                  trailing={
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((value) => !value)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  }
+                />
               )}
 
               {isSignUp && !isResettingPassword && (
-                <Field
+                <FormField
                   id="confirmPassword"
                   label="Confirm password"
                   type="password"
                   value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  onChange={(event) => {
+                    setConfirmPassword(event.target.value);
+                    clearFieldError('confirmPassword');
+                  }}
                   placeholder="Repeat password"
                   autoComplete="new-password"
+                  required
+                  invalid={Boolean(invalidFields.confirmPassword)}
+                  aria-describedby={
+                    invalidFields.confirmPassword && error ? errorBannerId : undefined
+                  }
                   icon={<Lock className="h-4 w-4" />}
                   disabled={loading}
                 />
               )}
 
               {error && (
-                <div className="flex items-start gap-2.5 rounded-[10px] border border-destructive/20 bg-destructive/10 p-3 text-[12px] leading-5 text-destructive">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{error}</span>
-                </div>
+                <AlertBanner id={errorBannerId} variant="error">
+                  {error}
+                </AlertBanner>
               )}
 
               {successMsg && (
-                <div className="flex items-start gap-2.5 rounded-[10px] border border-success/20 bg-success/10 p-3 text-[12px] leading-5 text-success">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{successMsg}</span>
-                </div>
+                <AlertBanner variant="success">
+                  {successMsg}
+                </AlertBanner>
               )}
 
               <button
@@ -522,6 +517,7 @@ export default function LoginPage() {
                   type="button"
                   onClick={() => {
                     setError(null);
+                    setInvalidFields({});
                     setSuccessMsg(null);
                     setIsResettingPassword(false);
                   }}
@@ -536,6 +532,7 @@ export default function LoginPage() {
                     type="button"
                     onClick={() => {
                       setError(null);
+                      setInvalidFields({});
                       setSuccessMsg(null);
                       setIsSignUp(false);
                     }}
@@ -549,6 +546,7 @@ export default function LoginPage() {
                   type="button"
                   onClick={() => {
                     setError(null);
+                    setInvalidFields({});
                     setSuccessMsg(null);
                     setIsResettingPassword(true);
                   }}

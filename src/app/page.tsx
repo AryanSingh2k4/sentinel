@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useId, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { 
@@ -20,6 +20,8 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { resolveScanTarget } from '@/lib/utils/target-resolver';
 import { useToast } from '@/components/Toast';
+import { FormField } from '@/components/ui/FormField';
+import { AlertBanner } from '@/components/ui/AlertBanner';
 
 interface ScanTarget {
   domain?: string;
@@ -61,6 +63,7 @@ interface ConfirmedFinding {
 }
 
 export default function Dashboard() {
+  const scanErrorId = useId();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [scans, setScans] = useState<Scan[]>([]);
@@ -628,33 +631,38 @@ export default function Dashboard() {
             </div>
             
             <div className="space-y-4">
-              <div>
-                <label className="block text-[13px] font-medium text-foreground mb-1.5">
-                  {scanType === 'web' ? 'Target Domain / URL' : 'Git Repository URL'}
-                </label>
-                <input 
-                  autoFocus
-                  type="text" 
-                  value={scanTarget}
-                  onChange={(e) => {
-                    setScanTarget(e.target.value);
-                    if (scanError) setScanError(null);
-                  }}
-                  placeholder={scanType === 'web' ? 'e.g. testphp.vulnweb.com or app.example.com' : 'e.g. https://github.com/org/repo.git'}
-                  className="h-10 w-full rounded-[8px] border border-border bg-secondary/50 px-3 text-[14px] text-foreground transition-all placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && scanTarget.trim() && !scanLoading) {
-                      document.getElementById('start-scan-btn')?.click();
-                    }
-                  }}
-                />
-              </div>
+              <FormField
+                autoFocus
+                type="text"
+                label={scanType === 'web' ? 'Target Domain / URL' : 'Git Repository URL'}
+                value={scanTarget}
+                onChange={(e) => {
+                  setScanTarget(e.target.value);
+                  if (scanError) setScanError(null);
+                }}
+                placeholder={scanType === 'web' ? 'e.g. testphp.vulnweb.com or app.example.com' : 'e.g. https://github.com/org/repo.git'}
+                required
+                invalid={Boolean(scanError)}
+                aria-describedby={scanError ? scanErrorId : undefined}
+                className="space-y-1.5"
+                labelClassName="font-sans text-[13px] font-medium normal-case tracking-normal text-foreground"
+                inputClassName="h-10 rounded-[8px] border-border bg-secondary/50 px-3 text-[14px] shadow-none transition-all placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && scanTarget.trim() && !scanLoading) {
+                    document.getElementById('start-scan-btn')?.click();
+                  }
+                }}
+              />
 
               {scanError && (
-                <div className="flex items-center gap-2 rounded-[8px] border border-destructive/20 bg-destructive/10 p-3 text-[13px] text-destructive">
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />
-                  <span>{scanError}</span>
-                </div>
+                <AlertBanner
+                  id={scanErrorId}
+                  variant="error"
+                  icon={<AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0 text-destructive" />}
+                  className="items-center gap-2 rounded-[8px] text-[13px]"
+                >
+                  {scanError}
+                </AlertBanner>
               )}
               
               <div className="flex justify-end space-x-3 pt-2">

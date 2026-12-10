@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, ArrowLeft, RefreshCw } from 'lucide-react';
 import { SentinelMark } from '@/components/SentinelMark';
+import { AlertBanner } from '@/components/ui/AlertBanner';
 
 export default function Error({
   error,
@@ -29,9 +30,13 @@ export default function Error({
       </header>
 
       <main className="flex flex-1 items-center justify-center py-12">
-        <div className="w-full max-w-lg rounded-[20px] border border-border bg-card p-8 text-center shadow-xs">
+        <AlertBanner
+          variant="error"
+          icon={null}
+          className="block w-full max-w-lg rounded-[20px] border border-border bg-card p-8 text-center text-foreground shadow-xs"
+        >
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-            <AlertTriangle className="h-5 w-5" />
+            <AlertTriangle aria-hidden="true" className="h-5 w-5" />
           </div>
           <h1 className="mt-5 font-serif text-[30px] leading-tight tracking-tight text-foreground">
             Something went off-script.
@@ -61,7 +66,7 @@ export default function Error({
               Back to dashboard
             </Link>
           </div>
-        </div>
+        </AlertBanner>
       </main>
     </div>
   );
