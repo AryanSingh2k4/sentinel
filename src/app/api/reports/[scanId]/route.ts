@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/agents/base';
-import { createClient } from '@/lib/supabase/server';
+import { requireAuthenticatedUser } from '@/lib/supabase/server';
 import { resolveScanTarget } from '@/lib/utils/target-resolver';
 
 export const dynamic = 'force-dynamic';
@@ -10,17 +10,15 @@ export async function GET(
   { params }: { params: Promise<{ scanId: string }> }
 ) {
   try {
+    const { response } = await requireAuthenticatedUser();
+    if (response) {
+      return response;
+    }
+
     const { scanId } = await params;
 
     if (!scanId) {
       return NextResponse.json({ error: 'Scan ID is required' }, { status: 400 });
-    }
-
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user && process.env.NODE_ENV === 'production' && process.env.ENFORCE_AUTH === 'true') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     // TODO: In production, verify scan ownership via authenticated user's operator_id

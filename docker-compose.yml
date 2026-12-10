@@ -97,7 +97,6 @@ services:
       - LLM_MODEL=${LLM_MODEL}
       - GITHUB_TOKEN=${GITHUB_TOKEN}
       - GITHUB_PAT=${GITHUB_PAT}
-      - ENFORCE_AUTH=${ENFORCE_AUTH:-false}
     depends_on:
       - redis
 

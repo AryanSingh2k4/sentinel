@@ -1,5 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
+import type { User } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
+import { NextResponse } from 'next/server'
 import { Database } from './database.types'
 
 export async function createClient() {
@@ -27,4 +29,23 @@ export async function createClient() {
       },
     }
   )
+}
+
+export type AuthGuardResult =
+  | { user: User | null; response: null }
+  | { user: null; response: NextResponse }
+
+export async function requireAuthenticatedUser(): Promise<AuthGuardResult> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.auth.getUser()
+  const user = data?.user ?? null
+
+  if ((error || !user) && process.env.NODE_ENV === 'production') {
+    return {
+      user: null,
+      response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }),
+    }
+  }
+
+  return { user, response: null }
 }

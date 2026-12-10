@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/agents/base';
-import { createClient } from '@/lib/supabase/server';
+import { requireAuthenticatedUser } from '@/lib/supabase/server';
 import { resolveScanTarget, isPlaceholder, parseGitTarget } from '@/lib/utils/target-resolver';
 
 export const dynamic = 'force-dynamic';
@@ -141,11 +141,9 @@ function parseSecretFinding(
 export async function GET() {
   // TODO: In production, filter all queries by authenticated user's operator_id to prevent data leakage
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user && process.env.NODE_ENV === 'production') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const { response } = await requireAuthenticatedUser();
+    if (response) {
+      return response;
     }
 
     // 1. Fetch all scans with target relationships

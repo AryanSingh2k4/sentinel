@@ -1,17 +1,15 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/agents/base';
-import { createClient } from '@/lib/supabase/server';
+import { requireAuthenticatedUser } from '@/lib/supabase/server';
 import { resolveScanTarget, isPlaceholder } from '@/lib/utils/target-resolver';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user && process.env.NODE_ENV === 'production') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const { response } = await requireAuthenticatedUser();
+    if (response) {
+      return response;
     }
 
     // Bypass RLS to fetch scans and targets
