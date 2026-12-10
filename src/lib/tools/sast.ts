@@ -213,26 +213,43 @@ export async function cloneRepository(repoUrl: string, targetDir: string): Promi
 /**
  * Recursively find all source code files in a directory
  */
-function findSourceFiles(dir: string, baseDir: string = dir): string[] {
-  let results: string[] = [];
+async function findSourceFiles(
+  dir: string,
+  baseDir: string = dir,
+  results: string[] = []
+): Promise<string[]> {
   try {
-    const list = fs.readdirSync(dir);
-    for (const file of list) {
-      if (IGNORED_DIRS.has(file)) continue;
-      const fullPath = path.join(dir, file);
-      const stat = fs.statSync(fullPath);
-      if (stat && stat.isDirectory()) {
-        results = results.concat(findSourceFiles(fullPath, baseDir));
-      } else {
-        const ext = path.extname(file).toLowerCase();
+    const entries = await fs.promises.readdir(dir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (IGNORED_DIRS.has(entry.name)) continue;
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        await findSourceFiles(fullPath, baseDir, results);
+      } else if (entry.isSymbolicLink()) {
+        try {
+          const stat = await fs.promises.stat(fullPath);
+          if (stat.isDirectory()) {
+            await findSourceFiles(fullPath, baseDir, results);
+          } else if (stat.isFile()) {
+            const ext = path.extname(entry.name).toLowerCase();
+            if (ALLOWED_EXTENSIONS.has(ext)) {
+              results.push(path.relative(baseDir, fullPath));
+            }
+          }
+        } catch {
+          continue;
+        }
+      } else if (entry.isFile()) {
+        const ext = path.extname(entry.name).toLowerCase();
         if (ALLOWED_EXTENSIONS.has(ext)) {
           // Keep relative path
           results.push(path.relative(baseDir, fullPath));
         }
       }
     }
-  } catch (err: any) {
-    console.warn(`[SAST] Error reading directory ${dir}:`, err.message);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.warn(`[SAST] Error reading directory ${dir}:`, message);
   }
   return results;
 }
@@ -244,7 +261,7 @@ export async function runSASTScan(
   baseDir: string,
   onFinding: (finding: SASTFinding) => Promise<void> | void
 ): Promise<number> {
-  const files = findSourceFiles(baseDir);
+  const files = await findSourceFiles(baseDir);
   let findingCount = 0;
   const seenFindings = new Set<string>();
 
@@ -252,7 +269,7 @@ export async function runSASTScan(
     const fullPath = path.join(baseDir, relFile);
     let content = '';
     try {
-      content = fs.readFileSync(fullPath, 'utf-8');
+      content = await fs.promises.readFile(fullPath, 'utf-8');
     } catch {
       continue;
     }
@@ -262,12 +279,15 @@ export async function runSASTScan(
       continue;
     }
 
-    const lines = content.split('\n');
+    let lines: string[] | null = null;
 
     for (const rule of SAST_RULES) {
       // Test regex across file content
       const match = rule.pattern.exec(content);
       if (match) {
+        if (lines === null) {
+          lines = content.split('\n');
+        }
         // Calculate line number
         const matchIndex = match.index;
         const lineNum = content.substring(0, matchIndex).split('\n').length;
