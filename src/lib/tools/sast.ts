@@ -3,6 +3,8 @@ import path from 'path';
 import os from 'os';
 import { spawn } from 'child_process';
 import OpenAI from 'openai';
+import { hasExplicitScheme, validateTargetUrl } from '../security/url-validator';
+import { parseGitTarget } from '../utils/target-resolver';
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY || 'dummy_key',
@@ -179,25 +181,58 @@ const ALLOWED_EXTENSIONS = new Set([
  * Shallow clone a Git repository to a local directory for deep SAST code analysis
  */
 export async function cloneRepository(repoUrl: string, targetDir: string): Promise<boolean> {
+  const raw = repoUrl.trim();
+  const gitInfo = parseGitTarget(raw);
+
+  let candidateUrl: string;
+  if (hasExplicitScheme(raw)) {
+    candidateUrl = raw;
+  } else if (gitInfo.isGit) {
+    candidateUrl = gitInfo.httpUrl;
+  } else if (/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(raw)) {
+    candidateUrl = `https://github.com/${raw}`;
+  } else {
+    candidateUrl = `https://${raw}`;
+  }
+
+  const validated = await validateTargetUrl(candidateUrl, { httpsOnly: true });
+  let cleanUrl = validated.normalizedUrl;
+
+  // Embed GITHUB_TOKEN only when the validated hostname is strictly github.com
+  if (
+    process.env.GITHUB_TOKEN &&
+    validated.hostname.toLowerCase() === 'github.com' &&
+    !validated.url.username
+  ) {
+    const authedUrl = new URL(cleanUrl);
+    authedUrl.username = process.env.GITHUB_TOKEN;
+    cleanUrl = authedUrl.toString();
+  }
+
   return new Promise((resolve) => {
-    let cleanUrl = repoUrl.trim();
-    if (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://') && !cleanUrl.startsWith('git@')) {
-      if (/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(cleanUrl)) {
-        cleanUrl = `https://github.com/${cleanUrl}`;
-      } else {
-        cleanUrl = `https://${cleanUrl}`;
+    const gitProc = spawn(
+      'git',
+      [
+        '-c',
+        'protocol.file.allow=never',
+        '-c',
+        'protocol.ext.allow=never',
+        'clone',
+        '--depth',
+        '1',
+        '--',
+        cleanUrl,
+        targetDir,
+      ],
+      {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        timeout: 60000, // 60s timeout
+        env: {
+          ...process.env,
+          GIT_ALLOW_PROTOCOL: 'https',
+        },
       }
-    }
-
-    // Embed GITHUB_TOKEN if available and it's a GitHub URL
-    if (process.env.GITHUB_TOKEN && cleanUrl.includes('github.com') && !cleanUrl.includes('@')) {
-      cleanUrl = cleanUrl.replace('https://github.com', `https://${process.env.GITHUB_TOKEN}@github.com`);
-    }
-
-    const gitProc = spawn('git', ['clone', '--depth', '1', cleanUrl, targetDir], {
-      stdio: ['ignore', 'pipe', 'pipe'],
-      timeout: 60000, // 60s timeout
-    });
+    );
 
     gitProc.on('close', (code) => {
       resolve(code === 0);

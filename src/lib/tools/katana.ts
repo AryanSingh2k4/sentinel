@@ -10,18 +10,33 @@ export interface KatanaResult {
 import path from 'path';
 
 import { getBinaryPath } from './binaryPath';
+import {
+  validateTargetUrl,
+  isPrivateScanAllowed,
+  getAllowedScanCidrs,
+} from '../security/url-validator';
+
+const PRIVATE_OUT_OF_SCOPE_REGEX =
+  '^https?://(localhost|127\\.|10\\.|169\\.254\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[0-1])\\.|100\\.(6[4-9]|[7-9]\\d|1[0-1]\\d|12[0-7])\\.|0\\.|\\[::1\\]|\\[fc|\\[fd|\\[fe80)';
 
 /**
  * Wrapper for ProjectDiscovery's Katana crawler
  * Ensure Katana is installed and accessible in the system PATH.
  */
 export async function runKatana(target: string, onResult: (result: KatanaResult) => Promise<void> | void): Promise<void> {
+  const validated = await validateTargetUrl(target, { defaultProtocol: 'https:' });
+
   return new Promise((resolve, reject) => {
     // Resolve cross-platform path or system PATH binary
     const katanaPath = getBinaryPath('katana');
     
     // -d 2: crawl depth 2, -ct 2: max crawl time 2 minutes, -silent: no banner
-    const katana = spawn(katanaPath, ['-u', target, '-j', '-silent', '-d', '2', '-ct', '2'], {
+    const args = ['-u', validated.normalizedUrl, '-j', '-silent', '-d', '2', '-ct', '2'];
+    if (!isPrivateScanAllowed() && getAllowedScanCidrs().length === 0) {
+      args.push('-cos', PRIVATE_OUT_OF_SCOPE_REGEX);
+    }
+
+    const katana = spawn(katanaPath, args, {
       stdio: ['ignore', 'pipe', 'pipe']
     });
 

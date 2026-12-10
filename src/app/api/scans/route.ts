@@ -3,6 +3,11 @@ import { scanQueue, webQueue, gitQueue } from '@/lib/queue/bull';
 import { createClient } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/agents/base';
 import { parseGitTarget } from '@/lib/utils/target-resolver';
+import {
+  hasExplicitScheme,
+  validateTargetUrl,
+  UrlValidationError,
+} from '@/lib/security/url-validator';
 
 export async function POST(req: Request) {
   try {
@@ -15,7 +20,7 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    const target = body.target?.trim();
+    const target = typeof body.target === 'string' ? body.target.trim() : '';
 
     if (!target) {
       return NextResponse.json({ error: 'Target URL or Repository is required' }, { status: 400 });
@@ -23,9 +28,33 @@ export async function POST(req: Request) {
 
     const gitInfo = parseGitTarget(target);
     const targetType = body.targetType || (gitInfo.isGit ? 'git' : 'web');
-    const baseUrl = gitInfo.isGit
-      ? gitInfo.httpUrl
-      : (target.startsWith('http') ? target : `https://${target}`);
+    const isGitTarget = targetType === 'git' || gitInfo.isGit;
+
+    // Preserve explicit schemes (e.g. file://, ftp://, http://) so disallowed schemes are rejected
+    // rather than silently rewritten to https://
+    let candidateUrl: string;
+    if (hasExplicitScheme(target)) {
+      candidateUrl = target;
+    } else if (gitInfo.isGit) {
+      candidateUrl = gitInfo.httpUrl;
+    } else {
+      candidateUrl = `https://${target}`;
+    }
+
+    let validatedTarget;
+    try {
+      validatedTarget = await validateTargetUrl(candidateUrl, {
+        httpsOnly: isGitTarget,
+      });
+    } catch (validationErr: unknown) {
+      const publicMessage =
+        validationErr instanceof UrlValidationError
+          ? validationErr.publicMessage
+          : 'Target URL or address is disallowed by security policy.';
+      return NextResponse.json({ error: publicMessage }, { status: 400 });
+    }
+
+    const baseUrl = validatedTarget.normalizedUrl;
 
     // 1. Resolve or create target in `targets` table (guaranteed not null)
     let { data: existingTarget } = await supabaseAdmin

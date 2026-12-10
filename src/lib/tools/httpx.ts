@@ -19,12 +19,28 @@ export interface HttpxResult {
  * Used to filter live hosts and fingerprint technology stacks.
  */
 import { getBinaryPath } from './binaryPath';
+import {
+  validateTargetUrls,
+  UrlValidationError,
+  isPrivateScanAllowed,
+  getAllowedScanCidrs,
+  getDefaultDenyCidrs,
+} from '../security/url-validator';
 
 export async function runHttpx(urls: string[], onResult: (result: HttpxResult) => Promise<void> | void): Promise<void> {
   if (urls.length === 0) return;
 
+  const { valid } = await validateTargetUrls(urls, { defaultProtocol: 'https:' });
+  if (valid.length === 0) {
+    throw new UrlValidationError(
+      'DISALLOWED_IP',
+      'No valid target URLs remain for httpx after security validation.'
+    );
+  }
+
+  const safeUrls = valid.map((v) => v.normalizedUrl);
   const tempFilePath = path.join(os.tmpdir(), `httpx-${randomUUID()}.txt`);
-  await fs.writeFile(tempFilePath, urls.join('\n'));
+  await fs.writeFile(tempFilePath, safeUrls.join('\n'));
 
   return new Promise((resolve, reject) => {
     // Resolve cross-platform path or system PATH binary
@@ -36,7 +52,13 @@ export async function runHttpx(urls: string[], onResult: (result: HttpxResult) =
     // -sc: status code
     // -title: page title
     // -td: tech detect
-    const httpx = spawn(httpxPath, ['-l', tempFilePath, '-json', '-silent', '-sc', '-title', '-td'], {
+    // -deny: block private/reserved CIDRs at dialer layer
+    const args = ['-l', tempFilePath, '-json', '-silent', '-sc', '-title', '-td'];
+    if (!isPrivateScanAllowed() && getAllowedScanCidrs().length === 0) {
+      args.push('-deny', getDefaultDenyCidrs().join(','));
+    }
+
+    const httpx = spawn(httpxPath, args, {
       stdio: ['ignore', 'pipe', 'pipe']
     });
 

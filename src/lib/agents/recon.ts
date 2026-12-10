@@ -1,6 +1,7 @@
 import { BaseAgent, AgentContext, supabaseAdmin } from './base';
 import { runKatana } from '../tools/katana';
 import { runHttpx, HttpxResult } from '../tools/httpx';
+import { validateTargetUrl, UrlValidationError } from '../security/url-validator';
 
 export class ReconAgent extends BaseAgent {
   async execute(): Promise<{ success: boolean; nextStep?: string; error?: string }> {
@@ -8,16 +9,27 @@ export class ReconAgent extends BaseAgent {
       await this.logEvent('RECON_STARTED', { target: this.context.target });
       await supabaseAdmin.from('scans').update({ status: 'RECON' }).eq('id', this.context.scanId);
 
+      // Validate seed target before launching reconnaissance tools
+      const validatedSeed = await validateTargetUrl(this.context.target, {
+        defaultProtocol: 'https:',
+      });
+
       const crawledUrls = new Set<string>();
 
       // 1. Crawl with Katana
-      await this.logEvent('KATANA_RUNNING', { target: this.context.target });
-      await runKatana(this.context.target, async (result) => {
-        crawledUrls.add(result.url);
+      await this.logEvent('KATANA_RUNNING', { target: validatedSeed.normalizedUrl });
+      await runKatana(validatedSeed.normalizedUrl, async (result) => {
+        try {
+          const validatedCrawled = await validateTargetUrl(result.url);
+          crawledUrls.add(validatedCrawled.normalizedUrl);
+        } catch (err: unknown) {
+          const reason = err instanceof UrlValidationError ? err.publicMessage : 'Disallowed target URL';
+          await this.logEvent('URL_BLOCKED', { source: 'katana', url: result.url, reason });
+        }
       });
 
-      // Always ensure the seed target itself is included
-      crawledUrls.add(this.context.target);
+      // Always ensure the validated seed target itself is included
+      crawledUrls.add(validatedSeed.normalizedUrl);
 
       const urlList = Array.from(crawledUrls);
       await this.logEvent('KATANA_FINISHED', { count: urlList.length });
@@ -36,6 +48,14 @@ export class ReconAgent extends BaseAgent {
       
       const liveHosts: HttpxResult[] = [];
       await runHttpx(urlList, async (result) => {
+        try {
+          await validateTargetUrl(result.url);
+        } catch (err: unknown) {
+          const reason = err instanceof UrlValidationError ? err.publicMessage : 'Disallowed target URL';
+          await this.logEvent('URL_BLOCKED', { source: 'httpx', url: result.url, reason });
+          return;
+        }
+
         liveHosts.push(result);
         
         // Log discovered URLs

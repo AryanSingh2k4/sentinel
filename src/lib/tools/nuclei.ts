@@ -29,12 +29,22 @@ export interface NucleiResult {
  * Used to run vulnerability templates against live targets.
  */
 import { getBinaryPath } from './binaryPath';
+import { validateTargetUrls, UrlValidationError } from '../security/url-validator';
 
 export async function runNuclei(urls: string[], onResult: (result: NucleiResult) => Promise<void> | void): Promise<void> {
   if (urls.length === 0) return;
 
+  const { valid } = await validateTargetUrls(urls, { defaultProtocol: 'http:' });
+  if (valid.length === 0) {
+    throw new UrlValidationError(
+      'DISALLOWED_IP',
+      'No valid target URLs remain for nuclei after security validation.'
+    );
+  }
+
+  const safeUrls = valid.map((v) => v.normalizedUrl);
   const tempFilePath = path.join(os.tmpdir(), `nuclei-${randomUUID()}.txt`);
-  await fs.writeFile(tempFilePath, urls.join('\n'));
+  await fs.writeFile(tempFilePath, safeUrls.join('\n'));
 
   return new Promise((resolve, reject) => {
     // Resolve cross-platform path or system PATH binary
