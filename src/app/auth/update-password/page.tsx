@@ -74,7 +74,7 @@ export default function UpdatePasswordPage() {
               type="password" 
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full h-[40px] px-3 bg-secondary border border-border text-foreground text-[14px] rounded-[8px] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all placeholder-muted-foreground"
+              className="w-full h-[40px] px-3 bg-secondary border border-border text-foreground text-[14px] rounded-[8px] focus:border-primary focus-ring transition-all placeholder-muted-foreground"
             />
           </div>
           <div className="space-y-1.5">
@@ -84,7 +84,7 @@ export default function UpdatePasswordPage() {
               type="password" 
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full h-[40px] px-3 bg-secondary border border-border text-foreground text-[14px] rounded-[8px] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all placeholder-muted-foreground"
+              className="w-full h-[40px] px-3 bg-secondary border border-border text-foreground text-[14px] rounded-[8px] focus:border-primary focus-ring transition-all placeholder-muted-foreground"
             />
           </div>
 
@@ -94,7 +94,7 @@ export default function UpdatePasswordPage() {
             </div>
           )}
 
-          <button type="submit" disabled={loading} className="w-full mt-2 bg-primary hover:opacity-90 text-primary-foreground rounded-full h-[40px] text-[14px] font-medium transition-colors disabled:opacity-50 cursor-pointer shadow-xs">
+          <button type="submit" disabled={loading} className="w-full mt-2 bg-primary hover:opacity-90 text-primary-foreground rounded-full h-[40px] text-[14px] font-medium transition-colors disabled:opacity-50 cursor-pointer shadow-xs focus-ring">
             {loading ? 'Updating...' : 'Update Password'}
           </button>
         </form>

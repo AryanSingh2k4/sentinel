@@ -228,7 +228,7 @@ export default function Dashboard() {
               setScanError(null);
               setScanModalOpen(true);
             }}
-            className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-5 text-[14px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-5 text-[14px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-ring"
           >
             <Plus className="h-4 w-4" strokeWidth={2} />
             <span>New Scan</span>
@@ -357,7 +357,7 @@ export default function Dashboard() {
                           <div className="flex items-center justify-end gap-1.5">
                             <Link
                               href={`/scans/${scan.id}`}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-[8px] border border-border bg-card text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-[8px] border border-border bg-card text-foreground transition-colors hover:bg-accent focus-ring"
                               title="Live Scan Console"
                               aria-label="Live Scan Console"
                             >
@@ -365,7 +365,7 @@ export default function Dashboard() {
                             </Link>
                             <Link
                               href={`/reports/${scan.id}`}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-[8px] border border-border bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-[8px] border border-border bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-ring"
                               title="Audit Report"
                               aria-label="Audit Report"
                             >
@@ -430,7 +430,7 @@ export default function Dashboard() {
                       <td colSpan={4} className="border-t border-border px-6 py-3 text-center">
                         <button 
                           onClick={() => setShowAllTech(!showAllTech)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] px-2 py-1 text-[12px] font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] px-2 py-1 text-[12px] font-medium text-foreground transition-colors hover:bg-accent focus-ring"
                         >
                           {showAllTech ? 'Show Less' : `Show All (${techFindings.length})`}
                           <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showAllTech ? 'rotate-180' : ''}`} />
@@ -586,7 +586,7 @@ export default function Dashboard() {
           <div className="relative max-h-[calc(100vh-2rem)] w-full max-w-[440px] overflow-y-auto rounded-[16px] border border-border bg-card p-6 shadow-2xl shadow-black/10">
             <button 
               onClick={() => setScanModalOpen(false)}
-              className="absolute right-4 top-4 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+              className="absolute right-4 top-4 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-ring"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M18 6L6 18M6 6l12 12"/>
@@ -605,7 +605,7 @@ export default function Dashboard() {
               <button
                 type="button"
                 onClick={() => setScanType('web')}
-                className={`cursor-pointer rounded-[8px] py-2 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
+                className={`cursor-pointer rounded-[8px] py-2 text-[13px] font-medium transition-colors focus-ring ${
                   scanType === 'web'
                     ? 'border border-border bg-card text-foreground shadow-sm'
                     : 'border border-transparent text-muted-foreground hover:text-foreground'
@@ -616,7 +616,7 @@ export default function Dashboard() {
               <button
                 type="button"
                 onClick={() => setScanType('git')}
-                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-[8px] py-2 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
+                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-[8px] py-2 text-[13px] font-medium transition-colors focus-ring ${
                   scanType === 'git'
                     ? 'border border-border bg-card text-foreground shadow-sm'
                     : 'border border-transparent text-muted-foreground hover:text-foreground'
@@ -641,7 +641,7 @@ export default function Dashboard() {
                     if (scanError) setScanError(null);
                   }}
                   placeholder={scanType === 'web' ? 'e.g. testphp.vulnweb.com or app.example.com' : 'e.g. https://github.com/org/repo.git'}
-                  className="h-10 w-full rounded-[8px] border border-border bg-secondary/50 px-3 text-[14px] text-foreground transition-all placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="h-10 w-full rounded-[8px] border border-border bg-secondary/50 px-3 text-[14px] text-foreground transition-all placeholder:text-muted-foreground focus:border-primary focus-ring"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && scanTarget.trim() && !scanLoading) {
                       document.getElementById('start-scan-btn')?.click();
@@ -661,7 +661,7 @@ export default function Dashboard() {
                 <button 
                   onClick={() => setScanModalOpen(false)}
                   disabled={scanLoading}
-                  className="h-10 cursor-pointer rounded-full px-4 text-[14px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-50"
+                  className="h-10 cursor-pointer rounded-full px-4 text-[14px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-ring disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -715,7 +715,7 @@ export default function Dashboard() {
                       setScanLoading(false);
                     }
                   }}
-                  className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full bg-primary px-5 text-[14px] font-medium text-primary-foreground shadow-none transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-50"
+                  className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full bg-primary px-5 text-[14px] font-medium text-primary-foreground shadow-none transition-colors hover:bg-primary-hover focus-ring disabled:opacity-50"
                 >
                   {scanLoading ? (
                     <>

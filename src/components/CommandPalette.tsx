@@ -197,7 +197,7 @@ export function CommandPalette() {
             }}
             placeholder="Search Sentinel…"
             aria-label="Search commands"
-            className="h-12 flex-1 bg-transparent text-[14px] text-foreground outline-none placeholder:text-muted-foreground"
+            className="h-10 my-1 flex-1 rounded-[6px] bg-transparent px-2 text-[14px] text-foreground placeholder:text-muted-foreground focus-ring-inset"
           />
           <kbd className="rounded-[5px] border border-border bg-secondary px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
             Esc
@@ -220,7 +220,7 @@ export function CommandPalette() {
                   type="button"
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={() => runCommand(command)}
-                  className={`flex w-full items-center gap-3 rounded-[8px] px-3 py-2.5 text-left transition-colors ${
+                  className={`flex w-full items-center gap-3 rounded-[8px] px-3 py-2.5 text-left transition-colors focus-ring-inset ${
                     active
                       ? 'bg-accent text-foreground'
                       : 'text-muted-foreground hover:bg-accent hover:text-foreground'

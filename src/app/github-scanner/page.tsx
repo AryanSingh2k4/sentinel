@@ -316,7 +316,7 @@ export default function GitHubScannerPage() {
                     onChange={(e) => setRepoUrl(e.target.value)}
                     placeholder="https://github.com/owner/repo"
                     aria-label="Repository URL"
-                    className="w-full h-[52px] md:h-[56px] pl-10 pr-4 bg-background border border-border focus:border-primary focus:ring-2 focus:ring-primary/15 rounded-[10px] text-[14px] text-foreground placeholder:text-muted-foreground/60 placeholder:font-mono outline-none transition-shadow font-mono"
+                    className="w-full h-[52px] md:h-[56px] pl-10 pr-4 bg-background border border-border focus:border-primary focus-ring rounded-[10px] text-[14px] text-foreground placeholder:text-muted-foreground/60 placeholder:font-mono transition-shadow font-mono"
                     disabled={startingScan}
                   />
                 </div>
@@ -324,7 +324,7 @@ export default function GitHubScannerPage() {
                 <button
                   type="submit"
                   disabled={!repoUrl.trim() || startingScan}
-                  className="px-6 h-[52px] md:h-[56px] bg-primary hover:bg-primary-hover text-primary-foreground font-medium rounded-[10px] text-[14px] transition-colors border border-transparent disabled:border-border disabled:bg-secondary disabled:text-muted-foreground disabled:hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-100 flex items-center justify-center gap-2 shrink-0 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                  className="px-6 h-[52px] md:h-[56px] bg-primary hover:bg-primary-hover text-primary-foreground font-medium rounded-[10px] text-[14px] transition-colors border border-transparent disabled:border-border disabled:bg-secondary disabled:text-muted-foreground disabled:hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-100 flex items-center justify-center gap-2 shrink-0 cursor-pointer shadow-none focus-ring"
                 >
                   {startingScan ? (
                     <>
@@ -348,21 +348,21 @@ export default function GitHubScannerPage() {
                 <button
                   type="button"
                   onClick={() => setRepoUrl('https://github.com/trufflesecurity/test-keys')}
-                  className="px-2.5 py-1 bg-secondary hover:bg-accent text-muted-foreground hover:text-foreground border border-border rounded-[8px] font-mono text-[12px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                  className="px-2.5 py-1 bg-secondary hover:bg-accent text-muted-foreground hover:text-foreground border border-border rounded-[8px] font-mono text-[12px] transition-colors cursor-pointer focus-ring"
                 >
                   trufflesecurity/test-keys
                 </button>
                 <button
                   type="button"
                   onClick={() => setRepoUrl('https://github.com/expressjs/express')}
-                  className="px-2.5 py-1 bg-secondary hover:bg-accent text-muted-foreground hover:text-foreground border border-border rounded-[8px] font-mono text-[12px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                  className="px-2.5 py-1 bg-secondary hover:bg-accent text-muted-foreground hover:text-foreground border border-border rounded-[8px] font-mono text-[12px] transition-colors cursor-pointer focus-ring"
                 >
                   expressjs/express
                 </button>
                 <button
                   type="button"
                   onClick={() => setRepoUrl('https://github.com/facebook/react')}
-                  className="px-2.5 py-1 bg-secondary hover:bg-accent text-muted-foreground hover:text-foreground border border-border rounded-[8px] font-mono text-[12px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                  className="px-2.5 py-1 bg-secondary hover:bg-accent text-muted-foreground hover:text-foreground border border-border rounded-[8px] font-mono text-[12px] transition-colors cursor-pointer focus-ring"
                 >
                   facebook/react
                 </button>
@@ -485,7 +485,7 @@ export default function GitHubScannerPage() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={() => setSelectedDetector('all')}
-                className={`px-3 h-8 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40 ${
+                className={`px-3 h-8 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer inline-flex items-center gap-1.5 focus-ring ${
                   selectedDetector === 'all'
                     ? 'bg-primary text-primary-foreground border border-primary shadow-none'
                     : 'bg-card text-foreground hover:bg-secondary border border-border'
@@ -498,7 +498,7 @@ export default function GitHubScannerPage() {
                 <button
                   key={name}
                   onClick={() => setSelectedDetector(selectedDetector === name ? 'all' : name)}
-                  className={`px-3 h-8 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40 ${
+                  className={`px-3 h-8 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer flex items-center gap-1.5 focus-ring ${
                     selectedDetector === name
                       ? 'bg-primary text-primary-foreground border border-primary shadow-none'
                       : 'bg-card text-foreground hover:bg-secondary border border-border'
@@ -524,7 +524,7 @@ export default function GitHubScannerPage() {
             <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-secondary/60 border border-border rounded-[10px]">
               <button
                 onClick={() => setActiveTab('inventory')}
-                className={`h-8 px-3 text-[12px] font-medium rounded-[7px] transition-colors flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40 ${
+                className={`h-8 px-3 text-[12px] font-medium rounded-[7px] transition-colors flex items-center gap-2 cursor-pointer focus-ring ${
                   activeTab === 'inventory'
                     ? 'bg-card text-foreground border border-border shadow-none'
                     : 'border border-transparent text-muted-foreground hover:text-foreground hover:bg-card/60'
@@ -539,7 +539,7 @@ export default function GitHubScannerPage() {
 
               <button
                 onClick={() => setActiveTab('history')}
-                className={`h-8 px-3 text-[12px] font-medium rounded-[7px] transition-colors flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40 ${
+                className={`h-8 px-3 text-[12px] font-medium rounded-[7px] transition-colors flex items-center gap-2 cursor-pointer focus-ring ${
                   activeTab === 'history'
                     ? 'bg-card text-foreground border border-border shadow-none'
                     : 'border border-transparent text-muted-foreground hover:text-foreground hover:bg-card/60'
@@ -564,12 +564,12 @@ export default function GitHubScannerPage() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search file, commit, key..."
-                    className="h-9 pl-8 pr-8 bg-background border border-border rounded-[8px] text-[12px] text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 w-52 sm:w-64 transition-shadow"
+                    className="h-9 pl-8 pr-8 bg-background border border-border rounded-[8px] text-[12px] text-foreground placeholder:text-muted-foreground focus:border-primary focus-ring w-52 sm:w-64 transition-shadow"
                   />
                   {searchQuery && (
                     <button
                       onClick={() => setSearchQuery('')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-[4px] text-muted-foreground hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-[4px] text-muted-foreground hover:text-foreground cursor-pointer focus-ring"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -624,7 +624,7 @@ export default function GitHubScannerPage() {
                         setSelectedDetector('all');
                         setStatusFilter('all');
                       }}
-                      className="mt-4 px-4 h-9 bg-primary hover:bg-primary-hover text-primary-foreground text-[12px] font-medium rounded-[8px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                      className="mt-4 px-4 h-9 bg-primary hover:bg-primary-hover text-primary-foreground text-[12px] font-medium rounded-[8px] transition-colors cursor-pointer focus-ring"
                     >
                       Clear Filters
                     </button>
@@ -693,12 +693,12 @@ export default function GitHubScannerPage() {
                                 <button
                                   onClick={() => handleCopy(secret.fileLocation, `file-${secret.id}`)}
                                   title="Copy file path"
-                                  className="text-muted-foreground hover:text-foreground transition-colors p-1 rounded-[4px] hover:bg-secondary cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                                  className="text-muted-foreground hover:text-foreground transition-colors p-1 rounded-[4px] hover:bg-secondary cursor-pointer focus-ring"
                                 >
                                   {copiedKey === `file-${secret.id}` ? (
                                     <Check className="h-3 w-3 text-success" />
                                   ) : (
-                                    <Copy className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                    <Copy className="h-3 w-3 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity" />
                                   )}
                                 </button>
                               </div>
@@ -735,14 +735,14 @@ export default function GitHubScannerPage() {
                                   <button
                                     onClick={() => toggleReveal(secret.id)}
                                     title={isRevealed ? 'Hide secret' : 'Reveal redacted preview'}
-                                    className="text-muted-foreground hover:text-foreground p-0.5 rounded-[4px] hover:bg-card transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                                    className="text-muted-foreground hover:text-foreground p-0.5 rounded-[4px] hover:bg-card transition-colors cursor-pointer focus-ring"
                                   >
                                     {isRevealed ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
                                   </button>
                                   <button
                                     onClick={() => handleCopy(secret.secretSnippet || '', `snippet-${secret.id}`)}
                                     title="Copy snippet"
-                                    className="text-muted-foreground hover:text-foreground p-0.5 rounded-[4px] hover:bg-card transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                                    className="text-muted-foreground hover:text-foreground p-0.5 rounded-[4px] hover:bg-card transition-colors cursor-pointer focus-ring"
                                   >
                                     {copiedKey === `snippet-${secret.id}` ? (
                                       <Check className="h-3 w-3 text-success" />
@@ -781,7 +781,7 @@ export default function GitHubScannerPage() {
                               <div className="flex items-center justify-end gap-1.5">
                                 <button
                                   onClick={() => setSelectedSecret(secret)}
-                                  className="inline-flex items-center h-8 px-3 bg-card hover:bg-accent text-foreground rounded-[8px] text-[12px] font-medium border border-border hover:border-foreground/20 transition-colors cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                                  className="inline-flex items-center h-8 px-3 bg-card hover:bg-accent text-foreground rounded-[8px] text-[12px] font-medium border border-border hover:border-foreground/20 transition-colors cursor-pointer shadow-none focus-ring"
                                 >
                                   Inspect
                                 </button>
@@ -789,7 +789,7 @@ export default function GitHubScannerPage() {
                                   <Link
                                     href={`/reports/${secret.scanId}`}
                                     title="View Audit Report"
-                                    className="inline-flex items-center justify-center h-8 w-8 rounded-[8px] text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                                    className="inline-flex items-center justify-center h-8 w-8 rounded-[8px] text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors focus-ring"
                                   >
                                     <ExternalLink className="h-3.5 w-3.5" />
                                   </Link>
@@ -854,7 +854,7 @@ export default function GitHubScannerPage() {
                                 <button
                                   onClick={() => handleCopy(scan.id, `scan-${scan.id}`)}
                                   title="Copy Scan ID"
-                                  className="text-muted-foreground hover:text-foreground p-0.5 rounded-[4px] hover:bg-secondary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                                  className="text-muted-foreground hover:text-foreground p-0.5 rounded-[4px] hover:bg-secondary transition-colors cursor-pointer focus-ring"
                                 >
                                   {copiedKey === `scan-${scan.id}` ? (
                                     <Check className="h-3 w-3 text-success" />
@@ -927,7 +927,7 @@ export default function GitHubScannerPage() {
                               {isActive ? (
                                 <Link
                                   href={`/scans/${scan.id}`}
-                                  className="inline-flex items-center h-8 gap-1.5 px-3 bg-primary hover:bg-primary-hover text-primary-foreground rounded-[8px] text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                                  className="inline-flex items-center h-8 gap-1.5 px-3 bg-primary hover:bg-primary-hover text-primary-foreground rounded-[8px] text-[12px] font-medium transition-colors focus-ring"
                                 >
                                   <Terminal className="h-3 w-3" />
                                   <span>Live Console</span>
@@ -935,7 +935,7 @@ export default function GitHubScannerPage() {
                               ) : (
                                 <Link
                                   href={`/reports/${scan.id}`}
-                                  className="inline-flex items-center h-8 gap-1.5 px-3 bg-card hover:bg-accent text-foreground border border-border hover:border-foreground/20 rounded-[8px] text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                                  className="inline-flex items-center h-8 gap-1.5 px-3 bg-card hover:bg-accent text-foreground border border-border hover:border-foreground/20 rounded-[8px] text-[12px] font-medium transition-colors focus-ring"
                                 >
                                   <FileText className="h-3 w-3 text-muted-foreground" />
                                   <span>Report</span>
@@ -983,7 +983,7 @@ export default function GitHubScannerPage() {
               <button
                 onClick={() => setSelectedSecret(null)}
                 aria-label="Close detail panel"
-                className="inline-flex items-center justify-center h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground rounded-[8px] hover:bg-secondary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                className="inline-flex items-center justify-center h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground rounded-[8px] hover:bg-secondary transition-colors cursor-pointer focus-ring"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1070,7 +1070,7 @@ export default function GitHubScannerPage() {
                       </span>
                       <button
                         onClick={() => handleCopy(selectedSecret.secretSnippet || '', 'modal-snippet')}
-                        className="inline-flex items-center justify-center h-7 px-2.5 bg-card hover:bg-accent text-foreground border border-border rounded-[6px] font-mono text-[12px] transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                        className="inline-flex items-center justify-center h-7 px-2.5 bg-card hover:bg-accent text-foreground border border-border rounded-[6px] font-mono text-[12px] transition-colors shrink-0 cursor-pointer focus-ring"
                       >
                         {copiedKey === 'modal-snippet' ? 'Copied' : 'Copy'}
                       </button>
@@ -1119,14 +1119,14 @@ export default function GitHubScannerPage() {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setSelectedSecret(null)}
-                  className="inline-flex items-center justify-center h-9 px-4 bg-card hover:bg-accent text-foreground border border-border rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                  className="inline-flex items-center justify-center h-9 px-4 bg-card hover:bg-accent text-foreground border border-border rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer focus-ring"
                 >
                   Close
                 </button>
                 {selectedSecret.scanId && (
                   <Link
                     href={`/reports/${selectedSecret.scanId}`}
-                    className="inline-flex items-center justify-center h-9 px-4 bg-primary hover:bg-primary-hover text-primary-foreground rounded-[8px] text-[12px] font-medium transition-colors gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-secondary"
+                    className="inline-flex items-center justify-center h-9 px-4 bg-primary hover:bg-primary-hover text-primary-foreground rounded-[8px] text-[12px] font-medium transition-colors gap-1.5 focus-ring"
                   >
                     <span>View Audit Report</span>
                     <ExternalLink className="h-3.5 w-3.5" />
