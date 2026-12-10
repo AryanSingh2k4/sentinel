@@ -24,80 +24,91 @@ export async function GET(
     }
 
     // TODO: In production, verify scan ownership via authenticated user's operator_id
-    // 1. Fetch scan
-    const { data: scan, error: scanErr } = await supabaseAdmin
-      .from('scans')
-      .select(`
-        id,
-        status,
-        started_at,
-        completed_at,
-        profile,
-        targets ( domain, base_url )
-      `)
-      .eq('id', scanId)
-      .single();
+    // Run all 8 independent read queries concurrently in a single wave
+    const [
+      { data: scan, error: scanErr },
+      { data: report },
+      { data: technologies },
+      { count: urlCount },
+      { data: candidateFindings },
+      { data: confirmedFindings },
+      { data: scanEvents },
+      { data: patchEvents },
+    ] = await Promise.all([
+      // 1. Fetch scan
+      supabaseAdmin
+        .from('scans')
+        .select(`
+          id,
+          status,
+          started_at,
+          completed_at,
+          profile,
+          targets ( domain, base_url )
+        `)
+        .eq('id', scanId)
+        .single(),
+      // 2. Fetch report record (if generated)
+      supabaseAdmin
+        .from('reports')
+        .select('*')
+        .eq('scan_id', scanId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      // 3. Fetch technologies
+      supabaseAdmin
+        .from('discovered_technologies')
+        .select('id, technology, confidence')
+        .eq('scan_id', scanId),
+      // 4. Fetch discovered URLs count
+      supabaseAdmin
+        .from('discovered_urls')
+        .select('*', { count: 'exact', head: true })
+        .eq('scan_id', scanId),
+      // 5. Fetch candidate findings
+      supabaseAdmin
+        .from('candidate_findings')
+        .select('*')
+        .eq('scan_id', scanId)
+        .order('created_at', { ascending: false }),
+      // 6. Fetch confirmed findings filtered by scanId via inner join
+      supabaseAdmin
+        .from('confirmed_findings')
+        .select(`
+          id,
+          severity,
+          confirmed,
+          created_at,
+          candidate_findings!inner (
+            id,
+            title,
+            reasoning,
+            confidence
+          )
+        `)
+        .eq('candidate_findings.scan_id', scanId)
+        .order('created_at', { ascending: false }),
+      // 7. Fetch execution events for robust target resolution & telemetry
+      supabaseAdmin
+        .from('events')
+        .select('payload')
+        .eq('scan_id', scanId)
+        .order('created_at', { ascending: true })
+        .limit(20),
+      // 8. Fetch generated patches from events
+      supabaseAdmin
+        .from('events')
+        .select('payload')
+        .eq('scan_id', scanId)
+        .eq('event_type', 'PATCHES_STORED')
+        .order('created_at', { ascending: false })
+        .limit(1),
+    ]);
 
     if (scanErr || !scan) {
       return NextResponse.json({ error: 'Scan not found' }, { status: 404 });
     }
-
-    // 2. Fetch report record (if generated)
-    const { data: report } = await supabaseAdmin
-      .from('reports')
-      .select('*')
-      .eq('scan_id', scanId)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    // 3. Fetch technologies
-    const { data: technologies } = await supabaseAdmin
-      .from('discovered_technologies')
-      .select('id, technology, confidence')
-      .eq('scan_id', scanId);
-
-    // 4. Fetch discovered URLs count
-    const { count: urlCount } = await supabaseAdmin
-      .from('discovered_urls')
-      .select('*', { count: 'exact', head: true })
-      .eq('scan_id', scanId);
-
-    // 5. Fetch candidate findings
-    const { data: candidateFindings } = await supabaseAdmin
-      .from('candidate_findings')
-      .select('*')
-      .eq('scan_id', scanId)
-      .order('created_at', { ascending: false });
-
-    // 6. Fetch confirmed findings
-    const candidateIds = (candidateFindings || []).map((f: any) => f.id);
-    const confirmedFindings = candidateIds.length > 0
-      ? (await supabaseAdmin
-          .from('confirmed_findings')
-          .select(`
-            id,
-            severity,
-            confirmed,
-            created_at,
-            candidate_findings (
-              id,
-              title,
-              reasoning,
-              confidence
-            )
-          `)
-          .in('candidate_finding_id', candidateIds)
-          .order('created_at', { ascending: false })).data
-      : [];
-
-    // 6b. Fetch execution events for robust target resolution & telemetry
-    const { data: scanEvents } = await supabaseAdmin
-      .from('events')
-      .select('payload')
-      .eq('scan_id', scanId)
-      .order('created_at', { ascending: true })
-      .limit(20);
 
     const resolved = resolveScanTarget({
       ...scan,
@@ -115,15 +126,6 @@ export async function GET(
       medium: verifiedVulnerabilities.filter(f => f.severity === 'medium').length,
       low: verifiedVulnerabilities.filter(f => f.severity === 'low').length,
     };
-
-    // 7. Fetch generated patches from events
-    const { data: patchEvents } = await supabaseAdmin
-      .from('events')
-      .select('payload')
-      .eq('scan_id', scanId)
-      .eq('event_type', 'PATCHES_STORED')
-      .order('created_at', { ascending: false })
-      .limit(1);
 
     let patches: any[] = [];
     if (patchEvents && patchEvents.length > 0) {

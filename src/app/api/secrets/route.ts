@@ -148,54 +148,57 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // 1. Fetch all scans with target relationships
-    const { data: scans, error: scansError } = await supabaseAdmin
-      .from('scans')
-      .select(`
-        id,
-        status,
-        started_at,
-        completed_at,
-        targets (
+    // Fetch scans, candidate findings, and confirmed findings concurrently
+    const [
+      { data: scans, error: scansError },
+      { data: candidateFindings, error: candidateError },
+      { data: confirmedFindings, error: confirmedError },
+    ] = await Promise.all([
+      // 1. Fetch all scans with target relationships
+      supabaseAdmin
+        .from('scans')
+        .select(`
           id,
-          domain,
-          base_url
-        )
-      `)
-      .order('started_at', { ascending: false });
+          status,
+          started_at,
+          completed_at,
+          targets (
+            id,
+            domain,
+            base_url
+          )
+        `)
+        .order('started_at', { ascending: false }),
+      // 2. Fetch candidate findings
+      supabaseAdmin
+        .from('candidate_findings')
+        .select(`
+          id,
+          scan_id,
+          title,
+          severity,
+          confidence,
+          reasoning,
+          created_at
+        `)
+        .order('created_at', { ascending: false })
+        .limit(1000),
+      // 3. Fetch confirmed findings
+      supabaseAdmin
+        .from('confirmed_findings')
+        .select(`
+          id,
+          candidate_finding_id,
+          severity,
+          confirmed,
+          created_at
+        `)
+        .order('created_at', { ascending: false })
+        .limit(1000),
+    ]);
 
     if (scansError) throw scansError;
-
-    // 2. Fetch candidate findings
-    const { data: candidateFindings, error: candidateError } = await supabaseAdmin
-      .from('candidate_findings')
-      .select(`
-        id,
-        scan_id,
-        title,
-        severity,
-        confidence,
-        reasoning,
-        created_at
-      `)
-      .order('created_at', { ascending: false })
-      .limit(1000);
-
     if (candidateError) throw candidateError;
-
-    // 3. Fetch confirmed findings
-    const { data: confirmedFindings, error: confirmedError } = await supabaseAdmin
-      .from('confirmed_findings')
-      .select(`
-        id,
-        candidate_finding_id,
-        severity,
-        confirmed,
-        created_at
-      `)
-      .order('created_at', { ascending: false })
-      .limit(1000);
-
     if (confirmedError) throw confirmedError;
 
     // Build scan map for quick lookups

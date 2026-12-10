@@ -25,81 +25,61 @@ export async function GET(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // 1. Fetch scan metadata and linked target
-    const { data: scan, error: scanErr } = await supabaseAdmin
-      .from('scans')
-      .select(`
-        id,
-        status,
-        started_at,
-        completed_at,
-        profile,
-        target_id,
-        targets (
+    // Run all 6 independent read queries concurrently in a single wave
+    const [
+      { data: scan, error: scanErr },
+      { data: events, error: eventsErr },
+      { data: discoveredUrls, error: urlsErr },
+      { data: discoveredTechs, error: techsErr },
+      { data: candidateFindings, error: candErr },
+      { data: confFindings, error: confErr },
+    ] = await Promise.all([
+      // 1. Fetch scan metadata and linked target
+      supabaseAdmin
+        .from('scans')
+        .select(`
           id,
-          domain,
-          base_url,
           status,
-          created_at
-        )
-      `)
-      .eq('id', scanId)
-      .single();
-
-    if (scanErr || !scan) {
-      return NextResponse.json({ error: 'Scan not found' }, { status: 404 });
-    }
-
-    // 2. Fetch event history ordered by created_at ascending
-    const { data: events, error: eventsErr } = await supabaseAdmin
-      .from('events')
-      .select('*')
-      .eq('scan_id', scanId)
-      .order('created_at', { ascending: true });
-
-    if (eventsErr) {
-      console.error('Failed to fetch events:', eventsErr);
-    }
-
-    // 3. Fetch discovered URLs
-    const { data: discoveredUrls, error: urlsErr } = await supabaseAdmin
-      .from('discovered_urls')
-      .select('*')
-      .eq('scan_id', scanId)
-      .order('id', { ascending: true });
-
-    if (urlsErr) {
-      console.error('Failed to fetch discovered urls:', urlsErr);
-    }
-
-    // 4. Fetch discovered technologies
-    const { data: discoveredTechs, error: techsErr } = await supabaseAdmin
-      .from('discovered_technologies')
-      .select('*')
-      .eq('scan_id', scanId)
-      .order('id', { ascending: true });
-
-    if (techsErr) {
-      console.error('Failed to fetch technologies:', techsErr);
-    }
-
-    // 5. Fetch candidate findings
-    const { data: candidateFindings, error: candErr } = await supabaseAdmin
-      .from('candidate_findings')
-      .select('*')
-      .eq('scan_id', scanId)
-      .order('created_at', { ascending: false });
-
-    if (candErr) {
-      console.error('Failed to fetch candidate findings:', candErr);
-    }
-
-    // 6. Fetch confirmed findings
-    const candidateIds = (candidateFindings || []).map((f) => f.id);
-    let confirmedFindings: any[] = [];
-
-    if (candidateIds.length > 0) {
-      const { data: confFindings, error: confErr } = await supabaseAdmin
+          started_at,
+          completed_at,
+          profile,
+          target_id,
+          targets (
+            id,
+            domain,
+            base_url,
+            status,
+            created_at
+          )
+        `)
+        .eq('id', scanId)
+        .single(),
+      // 2. Fetch event history ordered by created_at ascending
+      supabaseAdmin
+        .from('events')
+        .select('*')
+        .eq('scan_id', scanId)
+        .order('created_at', { ascending: true }),
+      // 3. Fetch discovered URLs
+      supabaseAdmin
+        .from('discovered_urls')
+        .select('*')
+        .eq('scan_id', scanId)
+        .order('id', { ascending: true }),
+      // 4. Fetch discovered technologies
+      supabaseAdmin
+        .from('discovered_technologies')
+        .select('*')
+        .eq('scan_id', scanId)
+        .order('id', { ascending: true }),
+      // 5. Fetch candidate findings
+      supabaseAdmin
+        .from('candidate_findings')
+        .select('*')
+        .eq('scan_id', scanId)
+        .order('created_at', { ascending: false }),
+      // 6. Fetch confirmed findings filtered by scanId via inner join
+      supabaseAdmin
         .from('confirmed_findings')
         .select(`
           id,
@@ -107,21 +87,42 @@ export async function GET(
           confirmed,
           created_at,
           candidate_finding_id,
-          candidate_findings (
+          candidate_findings!inner (
             id,
             title,
             reasoning,
             confidence
           )
         `)
-        .in('candidate_finding_id', candidateIds)
-        .order('created_at', { ascending: false });
+        .eq('candidate_findings.scan_id', scanId)
+        .order('created_at', { ascending: false }),
+    ]);
 
-      if (confErr) {
-        console.error('Failed to fetch confirmed findings:', confErr);
-      } else if (confFindings) {
-        confirmedFindings = confFindings;
-      }
+    if (scanErr || !scan) {
+      return NextResponse.json({ error: 'Scan not found' }, { status: 404 });
+    }
+
+    if (eventsErr) {
+      console.error('Failed to fetch events:', eventsErr);
+    }
+
+    if (urlsErr) {
+      console.error('Failed to fetch discovered urls:', urlsErr);
+    }
+
+    if (techsErr) {
+      console.error('Failed to fetch technologies:', techsErr);
+    }
+
+    if (candErr) {
+      console.error('Failed to fetch candidate findings:', candErr);
+    }
+
+    let confirmedFindings: any[] = [];
+    if (confErr) {
+      console.error('Failed to fetch confirmed findings:', confErr);
+    } else if (confFindings) {
+      confirmedFindings = confFindings;
     }
 
     // Determine target and type cleanly using resolveScanTarget
