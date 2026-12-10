@@ -43,6 +43,13 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { formatTargetDisplay } from '@/lib/utils/target-resolver';
 import { useToast } from '@/components/Toast';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 // Types
 interface ScanMeta {
@@ -1163,7 +1170,9 @@ export default function ScanConsolePage() {
               {/* Terminal Quick Actions */}
               <div className="flex items-center gap-1">
                 <button
+                  type="button"
                   onClick={() => setAutoScroll(!autoScroll)}
+                  aria-pressed={autoScroll}
                   className={`h-7 px-2.5 text-[10px] font-mono uppercase tracking-wide rounded-full border transition-colors cursor-pointer ${
                     autoScroll
                       ? 'bg-primary/10 text-primary border-primary/30'
@@ -1206,21 +1215,26 @@ export default function ScanConsolePage() {
 
             {/* Filter Bar */}
             <div className="px-3 py-2 bg-background border-b border-border flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
-              <div className="flex items-center gap-1 overflow-x-auto py-0.5">
+              <ToggleGroup
+                aria-label="Filter console logs"
+                value={[logFilter]}
+                onValueChange={(nextValue) => {
+                  if (nextValue.length > 0) {
+                    setLogFilter(nextValue[0]);
+                  }
+                }}
+                className="flex items-center gap-1 overflow-x-auto py-0.5"
+              >
                 {['ALL', 'RECON', 'SECRETS', 'ATTACK', 'VALIDATE', 'PATCH', 'REPORT', 'ERRORS'].map((f) => (
-                  <button
+                  <ToggleGroupItem
                     key={f}
-                    onClick={() => setLogFilter(f)}
-                    className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                      logFilter === f
-                        ? 'bg-primary text-primary-foreground font-medium'
-                        : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
-                    }`}
+                    value={f}
+                    className="px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap text-muted-foreground hover:text-foreground hover:bg-secondary data-[pressed]:bg-primary data-[pressed]:text-primary-foreground data-[pressed]:font-medium"
                   >
                     {f}
-                  </button>
+                  </ToggleGroupItem>
                 ))}
-              </div>
+              </ToggleGroup>
 
               <div className="relative w-44">
                 <Search className="h-3 w-3 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -1262,8 +1276,10 @@ export default function ScanConsolePage() {
                     : '00:00:00';
 
                   return (
-                    <div
+                    <Collapsible
                       key={evt.id}
+                      open={Boolean(isExpanded)}
+                      onOpenChange={() => togglePayloadExpand(evt.id)}
                       className="px-2 py-1.5 rounded-lg hover:bg-secondary/60 transition-colors border border-transparent hover:border-border"
                     >
                       <div className="flex items-start justify-between gap-3">
@@ -1279,9 +1295,8 @@ export default function ScanConsolePage() {
                             {evt.event_type}
                           </span>
                           {hasPayload ? (
-                            <button
-                              onClick={() => togglePayloadExpand(evt.id)}
-                              className="text-left text-foreground/80 hover:text-foreground transition-colors truncate max-w-[280px] sm:max-w-[420px] flex items-center gap-1 cursor-pointer"
+                            <CollapsibleTrigger
+                              className="text-left text-foreground/80 hover:text-foreground transition-colors truncate max-w-[280px] sm:max-w-[420px] flex items-center gap-1 cursor-pointer rounded"
                               title="Click to view details"
                             >
                               <span className="truncate text-[12px]">
@@ -1300,11 +1315,11 @@ export default function ScanConsolePage() {
                                       : JSON.stringify(evt.payload))}
                               </span>
                               {isExpanded ? (
-                                <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />
+                                <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
                               ) : (
-                                <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground" />
+                                <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
                               )}
-                            </button>
+                            </CollapsibleTrigger>
                           ) : (
                             <span className="text-muted-foreground italic text-[12px]">No payload</span>
                           )}
@@ -1312,12 +1327,12 @@ export default function ScanConsolePage() {
                       </div>
 
                       {/* Expandable JSON payload details */}
-                      {isExpanded && hasPayload && (
-                        <div className="mt-2 ml-20 p-3 rounded-lg bg-card border border-border text-[12px] leading-relaxed text-success overflow-x-auto">
+                      {hasPayload && (
+                        <CollapsibleContent className="mt-2 ml-20 p-3 rounded-lg bg-card border border-border text-[12px] leading-relaxed text-success overflow-x-auto">
                           <pre>{JSON.stringify(evt.payload, null, 2)}</pre>
-                        </div>
+                        </CollapsibleContent>
                       )}
-                    </div>
+                    </Collapsible>
                   );
                 })
               )}
@@ -1335,67 +1350,51 @@ export default function ScanConsolePage() {
           </div>
 
           {/* RIGHT: DISCOVERY TABS / LIVE FEED (5 Cols) */}
-          <div className="lg:col-span-5 flex flex-col h-[640px] rounded-2xl bg-card border border-border shadow-none overflow-hidden text-foreground">
+          <Tabs
+            value={activeTab}
+            onValueChange={(nextValue) => {
+              if (nextValue === 'urls' || nextValue === 'techs' || nextValue === 'findings') {
+                setActiveTab(nextValue);
+              }
+            }}
+            className="lg:col-span-5 flex flex-col h-[640px] rounded-2xl bg-card border border-border shadow-none overflow-hidden text-foreground"
+          >
             {/* Discovery Tabs Navigation */}
             <div className="px-3 py-2.5 bg-card border-b border-border flex items-center justify-between gap-2">
-              <div className="flex items-center gap-0.5 rounded-lg bg-muted p-1">
-                <button
-                  onClick={() => setActiveTab('urls')}
-                  className={`h-7 px-2.5 rounded-md text-[12px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer border ${
-                    activeTab === 'urls'
-                      ? 'bg-card text-foreground border-border'
-                      : 'text-muted-foreground hover:text-foreground border-transparent'
-                  }`}
+              <TabsList className="flex items-center gap-0.5 rounded-lg bg-muted p-1">
+                <TabsTrigger
+                  value="urls"
+                  className="group h-7 px-2.5 rounded-md text-[12px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer border border-transparent text-muted-foreground hover:text-foreground data-[selected]:bg-card data-[selected]:text-foreground data-[selected]:border-border"
                 >
-                  <Globe className="h-3.5 w-3.5" />
+                  <Globe className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>URLs</span>
-                  <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded tabular-nums border ${
-                    activeTab === 'urls'
-                      ? 'bg-secondary text-foreground border-border'
-                      : 'bg-transparent text-muted-foreground border-transparent'
-                  }`}>
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded tabular-nums border bg-transparent text-muted-foreground border-transparent group-data-[selected]:bg-secondary group-data-[selected]:text-foreground group-data-[selected]:border-border">
                     {discovered_urls.length}
                   </span>
-                </button>
+                </TabsTrigger>
 
-                <button
-                  onClick={() => setActiveTab('techs')}
-                  className={`h-7 px-2.5 rounded-md text-[12px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer border ${
-                    activeTab === 'techs'
-                      ? 'bg-card text-foreground border-border'
-                      : 'text-muted-foreground hover:text-foreground border-transparent'
-                  }`}
+                <TabsTrigger
+                  value="techs"
+                  className="group h-7 px-2.5 rounded-md text-[12px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer border border-transparent text-muted-foreground hover:text-foreground data-[selected]:bg-card data-[selected]:text-foreground data-[selected]:border-border"
                 >
-                  <Layers className="h-3.5 w-3.5" />
+                  <Layers className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Tech</span>
-                  <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded tabular-nums border ${
-                    activeTab === 'techs'
-                      ? 'bg-secondary text-foreground border-border'
-                      : 'bg-transparent text-muted-foreground border-transparent'
-                  }`}>
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded tabular-nums border bg-transparent text-muted-foreground border-transparent group-data-[selected]:bg-secondary group-data-[selected]:text-foreground group-data-[selected]:border-border">
                     {discovered_technologies.length}
                   </span>
-                </button>
+                </TabsTrigger>
 
-                <button
-                  onClick={() => setActiveTab('findings')}
-                  className={`h-7 px-2.5 rounded-md text-[12px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer border ${
-                    activeTab === 'findings'
-                      ? 'bg-card text-foreground border-border'
-                      : 'text-muted-foreground hover:text-foreground border-transparent'
-                  }`}
+                <TabsTrigger
+                  value="findings"
+                  className="group h-7 px-2.5 rounded-md text-[12px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer border border-transparent text-muted-foreground hover:text-foreground data-[selected]:bg-card data-[selected]:text-foreground data-[selected]:border-border"
                 >
-                  <AlertTriangle className="h-3.5 w-3.5" />
+                  <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Findings</span>
-                  <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded tabular-nums border ${
-                    activeTab === 'findings'
-                      ? 'bg-secondary text-foreground border-border'
-                      : 'bg-transparent text-muted-foreground border-transparent'
-                  }`}>
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded tabular-nums border bg-transparent text-muted-foreground border-transparent group-data-[selected]:bg-secondary group-data-[selected]:text-foreground group-data-[selected]:border-border">
                     {candidate_findings.length}
                   </span>
-                </button>
-              </div>
+                </TabsTrigger>
+              </TabsList>
 
               {isRunning ? (
                 <span className="hidden sm:inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-success pr-1">
@@ -1413,8 +1412,7 @@ export default function ScanConsolePage() {
             </div>
 
             {/* TAB 1: DISCOVERED URLS */}
-            {activeTab === 'urls' && (
-              <div className="flex-1 flex flex-col min-h-0">
+            <TabsContent value="urls" className="flex-1 flex flex-col min-h-0">
                 <div className="p-3 border-b border-border bg-card">
                   <div className="relative">
                     <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -1481,12 +1479,10 @@ export default function ScanConsolePage() {
                     ))
                   )}
                 </div>
-              </div>
-            )}
+            </TabsContent>
 
             {/* TAB 2: DISCOVERED TECHNOLOGIES */}
-            {activeTab === 'techs' && (
-              <div className="flex-1 flex flex-col min-h-0">
+            <TabsContent value="techs" className="flex-1 flex flex-col min-h-0">
                 <div className="p-3 border-b border-border bg-card">
                   <div className="relative">
                     <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -1547,32 +1543,35 @@ export default function ScanConsolePage() {
                     ))
                   )}
                 </div>
-              </div>
-            )}
+            </TabsContent>
 
             {/* TAB 3: CANDIDATE & CONFIRMED FINDINGS */}
-            {activeTab === 'findings' && (
-              <div className="flex-1 flex flex-col min-h-0">
+            <TabsContent value="findings" className="flex-1 flex flex-col min-h-0">
                 {/* Severity Filter Header */}
                 <div className="px-3 py-2 border-b border-border bg-card flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] text-muted-foreground font-mono uppercase tracking-wider">
                     Filter Severity
                   </span>
-                  <div className="flex items-center gap-0.5 font-mono rounded-lg bg-muted p-0.5">
+                  <ToggleGroup
+                    aria-label="Filter findings by severity"
+                    value={[findingsSeverityFilter]}
+                    onValueChange={(nextValue) => {
+                      if (nextValue.length > 0) {
+                        setFindingsSeverityFilter(nextValue[0]);
+                      }
+                    }}
+                    className="flex items-center gap-0.5 font-mono rounded-lg bg-muted p-0.5"
+                  >
                     {['ALL', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].map((sev) => (
-                      <button
+                      <ToggleGroupItem
                         key={sev}
-                        onClick={() => setFindingsSeverityFilter(sev)}
-                        className={`px-2 py-1 rounded-md text-[10px] uppercase tracking-wide border transition-colors cursor-pointer ${
-                          findingsSeverityFilter === sev
-                            ? 'bg-card text-foreground border-border font-medium'
-                            : 'text-muted-foreground hover:text-foreground border-transparent'
-                        }`}
+                        value={sev}
+                        className="px-2 py-1 rounded-md text-[10px] uppercase tracking-wide border border-transparent transition-colors cursor-pointer text-muted-foreground hover:text-foreground data-[pressed]:bg-card data-[pressed]:text-foreground data-[pressed]:border-border data-[pressed]:font-medium"
                       >
                         {sev}
-                      </button>
+                      </ToggleGroupItem>
                     ))}
-                  </div>
+                  </ToggleGroup>
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
@@ -1638,34 +1637,32 @@ export default function ScanConsolePage() {
                           </h4>
 
                           {item.reasoning && (
-                            <div className="mt-2">
-                              <button
-                                onClick={() => toggleFindingExpand(item.id)}
-                                className="text-[12px] text-muted-foreground hover:text-foreground flex items-center gap-1 font-mono focus:outline-none focus-visible:underline cursor-pointer transition-colors"
-                              >
+                            <Collapsible
+                              open={Boolean(isExpanded)}
+                              onOpenChange={() => toggleFindingExpand(item.id)}
+                              className="mt-2"
+                            >
+                              <CollapsibleTrigger className="text-[12px] text-muted-foreground hover:text-foreground flex items-center gap-1 font-mono focus:outline-none focus-visible:underline cursor-pointer transition-colors">
                                 {isExpanded ? 'Hide AI Reasoning' : 'View AI Rationale'}
                                 {isExpanded ? (
-                                  <ChevronDown className="h-3 w-3" />
+                                  <ChevronDown className="h-3 w-3" aria-hidden="true" />
                                 ) : (
-                                  <ChevronRight className="h-3 w-3" />
+                                  <ChevronRight className="h-3 w-3" aria-hidden="true" />
                                 )}
-                              </button>
+                              </CollapsibleTrigger>
 
-                              {isExpanded && (
-                                <div className="mt-2 p-3 rounded-lg bg-muted border border-border text-[12px] text-muted-foreground font-sans leading-relaxed">
-                                  {item.reasoning}
-                                </div>
-                              )}
-                            </div>
+                              <CollapsibleContent className="mt-2 p-3 rounded-lg bg-muted border border-border text-[12px] text-muted-foreground font-sans leading-relaxed">
+                                {item.reasoning}
+                              </CollapsibleContent>
+                            </Collapsible>
                           )}
                         </div>
                       );
                     })
                   )}
                 </div>
-              </div>
-            )}
-          </div>
+            </TabsContent>
+          </Tabs>
         </div>
       </div>
 

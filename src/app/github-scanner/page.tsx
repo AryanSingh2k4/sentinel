@@ -38,6 +38,8 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { CustomDropdown } from '@/components/CustomDropdown';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { formatTargetDisplay } from '@/lib/utils/target-resolver';
 
 interface SecretItem {
@@ -482,76 +484,71 @@ export default function GitHubScannerPage() {
               <span>Detector Spectrum</span>
             </span>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                onClick={() => setSelectedDetector('all')}
-                className={`px-3 h-8 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40 ${
-                  selectedDetector === 'all'
-                    ? 'bg-primary text-primary-foreground border border-primary shadow-none'
-                    : 'bg-card text-foreground hover:bg-secondary border border-border'
-                }`}
+            <ToggleGroup
+              aria-label="Filter by detector"
+              value={[selectedDetector]}
+              onValueChange={(nextValue) => setSelectedDetector(nextValue[0] ?? 'all')}
+              className="flex flex-wrap items-center gap-2"
+            >
+              <ToggleGroupItem
+                value="all"
+                className="px-3 h-8 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40 bg-card text-foreground hover:bg-secondary border border-border data-[pressed]:bg-primary data-[pressed]:text-primary-foreground data-[pressed]:border-primary data-[pressed]:shadow-none"
               >
                 All Detectors ({secrets.length})
-              </button>
+              </ToggleGroupItem>
 
               {detectorList.map(([name, count]) => (
-                <button
+                <ToggleGroupItem
                   key={name}
-                  onClick={() => setSelectedDetector(selectedDetector === name ? 'all' : name)}
-                  className={`px-3 h-8 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40 ${
-                    selectedDetector === name
-                      ? 'bg-primary text-primary-foreground border border-primary shadow-none'
-                      : 'bg-card text-foreground hover:bg-secondary border border-border'
-                  }`}
+                  value={name}
+                  className="group px-3 h-8 rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40 bg-card text-foreground hover:bg-secondary border border-border data-[pressed]:bg-primary data-[pressed]:text-primary-foreground data-[pressed]:border-primary data-[pressed]:shadow-none"
                 >
                   <span>{name}</span>
-                  <span className={`text-[10px] leading-none px-1.5 py-1 rounded-[4px] font-mono ${
-                    selectedDetector === name ? 'bg-primary-foreground/20 text-current' : 'bg-secondary text-muted-foreground border border-border'
-                  }`}>
+                  <span className="text-[10px] leading-none px-1.5 py-1 rounded-[4px] font-mono bg-secondary text-muted-foreground border border-border group-data-[pressed]:bg-primary-foreground/20 group-data-[pressed]:text-current group-data-[pressed]:border-transparent">
                     {count}
                   </span>
-                </button>
+                </ToggleGroupItem>
               ))}
-            </div>
+            </ToggleGroup>
           </div>
         )}
 
         {/* Main Section Header with Tabs */}
-        <div className="space-y-4">
+        <Tabs
+          value={activeTab}
+          onValueChange={(nextValue) => {
+            if (nextValue === 'inventory' || nextValue === 'history') {
+              setActiveTab(nextValue);
+            }
+          }}
+          className="space-y-4"
+        >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-3">
             
             {/* Primary Tab Switcher */}
-            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-secondary/60 border border-border rounded-[10px]">
-              <button
-                onClick={() => setActiveTab('inventory')}
-                className={`h-8 px-3 text-[12px] font-medium rounded-[7px] transition-colors flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40 ${
-                  activeTab === 'inventory'
-                    ? 'bg-card text-foreground border border-border shadow-none'
-                    : 'border border-transparent text-muted-foreground hover:text-foreground hover:bg-card/60'
-                }`}
+            <TabsList className="inline-flex flex-wrap items-center gap-1 p-1 bg-secondary/60 border border-border rounded-[10px]">
+              <TabsTrigger
+                value="inventory"
+                className="group h-8 px-3 text-[12px] font-medium rounded-[7px] transition-colors flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40 border border-transparent text-muted-foreground hover:text-foreground hover:bg-card/60 data-[selected]:bg-card data-[selected]:text-foreground data-[selected]:border-border data-[selected]:shadow-none"
               >
-                <Key className={`h-3.5 w-3.5 ${activeTab === 'inventory' ? 'text-primary' : ''}`} />
+                <Key className="h-3.5 w-3.5 group-data-[selected]:text-primary" aria-hidden="true" />
                 <span>Exposed Secrets Inventory</span>
                 <span className="text-[10px] leading-none px-1.5 py-1 rounded-[4px] bg-secondary text-foreground border border-border font-mono">
                   {secrets.length}
                 </span>
-              </button>
+              </TabsTrigger>
 
-              <button
-                onClick={() => setActiveTab('history')}
-                className={`h-8 px-3 text-[12px] font-medium rounded-[7px] transition-colors flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40 ${
-                  activeTab === 'history'
-                    ? 'bg-card text-foreground border border-border shadow-none'
-                    : 'border border-transparent text-muted-foreground hover:text-foreground hover:bg-card/60'
-                }`}
+              <TabsTrigger
+                value="history"
+                className="group h-8 px-3 text-[12px] font-medium rounded-[7px] transition-colors flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40 border border-transparent text-muted-foreground hover:text-foreground hover:bg-card/60 data-[selected]:bg-card data-[selected]:text-foreground data-[selected]:border-border data-[selected]:shadow-none"
               >
-                <GitBranch className={`h-3.5 w-3.5 ${activeTab === 'history' ? 'text-primary' : ''}`} />
+                <GitBranch className="h-3.5 w-3.5 group-data-[selected]:text-primary" aria-hidden="true" />
                 <span>Repository Scan History</span>
                 <span className="text-[10px] leading-none px-1.5 py-1 rounded-[4px] bg-secondary text-muted-foreground border border-border font-mono">
                   {scans.length}
                 </span>
-              </button>
-            </div>
+              </TabsTrigger>
+            </TabsList>
 
             {/* Quick Filters for Secrets Inventory Tab */}
             {activeTab === 'inventory' && (
@@ -592,7 +589,7 @@ export default function GitHubScannerPage() {
           </div>
 
           {/* TAB 1: EXPOSED SECRETS INVENTORY */}
-          {activeTab === 'inventory' && (
+          <TabsContent value="inventory">
             <div className="bg-card border border-border rounded-[14px] overflow-hidden shadow-none">
               {loading ? (
                 <div className="p-16 text-center text-muted-foreground flex items-center justify-center gap-3 font-mono text-[13px]">
@@ -733,11 +730,14 @@ export default function GitHubScannerPage() {
                                     {isRevealed ? secret.secretSnippet : '••••••••••••••••••••'}
                                   </span>
                                   <button
+                                    type="button"
                                     onClick={() => toggleReveal(secret.id)}
+                                    aria-label={isRevealed ? 'Hide secret' : 'Reveal redacted preview'}
+                                    aria-pressed={isRevealed}
                                     title={isRevealed ? 'Hide secret' : 'Reveal redacted preview'}
                                     className="text-muted-foreground hover:text-foreground p-0.5 rounded-[4px] hover:bg-card transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
                                   >
-                                    {isRevealed ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+                                    {isRevealed ? <EyeOff className="h-3 w-3" aria-hidden="true" /> : <Eye className="h-3 w-3" aria-hidden="true" />}
                                   </button>
                                   <button
                                     onClick={() => handleCopy(secret.secretSnippet || '', `snippet-${secret.id}`)}
@@ -804,10 +804,10 @@ export default function GitHubScannerPage() {
                 </div>
               )}
             </div>
-          )}
+          </TabsContent>
 
           {/* TAB 2: REPOSITORY SCAN HISTORY */}
-          {activeTab === 'history' && (
+          <TabsContent value="history">
             <div className="bg-card border border-border rounded-[14px] overflow-hidden shadow-none">
               {loading ? (
                 <div className="p-16 text-center text-muted-foreground flex items-center justify-center gap-3 font-mono text-[13px]">
@@ -950,9 +950,9 @@ export default function GitHubScannerPage() {
                 </div>
               )}
             </div>
-          )}
+          </TabsContent>
 
-        </div>
+        </Tabs>
 
       </main>
 

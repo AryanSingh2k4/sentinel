@@ -20,6 +20,7 @@ import { createClient } from '@/lib/supabase/client';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { LoginScene } from '@/components/LoginScene';
 import { SentinelLogo } from '@/components/SentinelLogo';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 function Brand() {
   return (
@@ -337,38 +338,31 @@ export default function LoginPage() {
 
             {!isResettingPassword && (
               <>
-                <div className="mt-7 grid grid-cols-2 gap-1 rounded-full border border-border bg-secondary p-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsSignUp(false);
+                <ToggleGroup
+                  aria-label="Authentication mode"
+                  value={[isSignUp ? 'signup' : 'signin']}
+                  onValueChange={(nextValue) => {
+                    if (nextValue.length > 0) {
+                      setIsSignUp(nextValue[0] === 'signup');
                       setError(null);
                       setSuccessMsg(null);
-                    }}
-                    className={`h-9 rounded-full text-[12px] font-medium transition-all ${
-                      !isSignUp
-                        ? 'bg-card text-foreground shadow-sm ring-1 ring-border/70'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
+                    }
+                  }}
+                  className="mt-7 grid grid-cols-2 gap-1 rounded-full border border-border bg-secondary p-1"
+                >
+                  <ToggleGroupItem
+                    value="signin"
+                    className="h-9 rounded-full text-[12px] font-medium transition-all cursor-pointer text-muted-foreground hover:text-foreground data-[pressed]:bg-card data-[pressed]:text-foreground data-[pressed]:shadow-sm data-[pressed]:ring-1 data-[pressed]:ring-border/70"
                   >
                     Sign in
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsSignUp(true);
-                      setError(null);
-                      setSuccessMsg(null);
-                    }}
-                    className={`h-9 rounded-full text-[12px] font-medium transition-all ${
-                      isSignUp
-                        ? 'bg-card text-foreground shadow-sm ring-1 ring-border/70'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
+                  </ToggleGroupItem>
+                  <ToggleGroupItem
+                    value="signup"
+                    className="h-9 rounded-full text-[12px] font-medium transition-all cursor-pointer text-muted-foreground hover:text-foreground data-[pressed]:bg-card data-[pressed]:text-foreground data-[pressed]:shadow-sm data-[pressed]:ring-1 data-[pressed]:ring-border/70"
                   >
                     Create account
-                  </button>
-                </div>
+                  </ToggleGroupItem>
+                </ToggleGroup>
 
                 <button
                   type="button"
@@ -447,6 +441,7 @@ export default function LoginPage() {
                         type="button"
                         onClick={() => setShowPassword((value) => !value)}
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        aria-pressed={showPassword}
                         className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                       >
                         {showPassword ? (

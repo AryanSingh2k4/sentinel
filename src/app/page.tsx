@@ -20,6 +20,12 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { resolveScanTarget } from '@/lib/utils/target-resolver';
 import { useToast } from '@/components/Toast';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 interface ScanTarget {
   domain?: string;
@@ -382,7 +388,11 @@ export default function Dashboard() {
           </div>
 
           {/* Discovered Technologies */}
-          <div className="min-w-0 max-w-full overflow-hidden rounded-[16px] border border-border bg-card">
+          <Collapsible
+            open={showAllTech}
+            onOpenChange={setShowAllTech}
+            className="min-w-0 max-w-full overflow-hidden rounded-[16px] border border-border bg-card"
+          >
             <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
               <h3 className="font-serif text-[18px] font-normal tracking-tight text-foreground">Discovered Technologies</h3>
               <span className="font-mono text-[12px] tabular-nums text-muted-foreground">{techFindings.length} discovered</span>
@@ -411,7 +421,7 @@ export default function Dashboard() {
                       </td>
                     </tr>
                   )}
-                  {(showAllTech ? techFindings : techFindings.slice(0, 5)).map((finding) => (
+                  {techFindings.slice(0, 5).map((finding) => (
                     <tr key={finding.id} className="transition-colors hover:bg-accent/40">
                       <td className="px-6 py-3.5 font-mono text-[12px] tabular-nums text-muted-foreground" title={finding.id}>{finding.id.toString().substring(0, 8)}...</td>
                       <td className="px-6 py-3.5 font-mono text-[12px] font-medium text-foreground">{finding.technology}</td>
@@ -425,23 +435,44 @@ export default function Dashboard() {
                       </td>
                     </tr>
                   ))}
-                  {techFindings.length > 5 && (
-                    <tr>
-                      <td colSpan={4} className="border-t border-border px-6 py-3 text-center">
-                        <button 
-                          onClick={() => setShowAllTech(!showAllTech)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] px-2 py-1 text-[12px] font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-                        >
-                          {showAllTech ? 'Show Less' : `Show All (${techFindings.length})`}
-                          <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showAllTech ? 'rotate-180' : ''}`} />
-                        </button>
-                      </td>
-                    </tr>
-                  )}
                 </tbody>
+                {techFindings.length > 5 && (
+                  <>
+                    <CollapsibleContent
+                      render={
+                        <tbody className="divide-y divide-border border-t border-border text-[13px] text-muted-foreground" />
+                      }
+                    >
+                      {techFindings.slice(5).map((finding) => (
+                        <tr key={finding.id} className="transition-colors hover:bg-accent/40">
+                          <td className="px-6 py-3.5 font-mono text-[12px] tabular-nums text-muted-foreground" title={finding.id}>{finding.id.toString().substring(0, 8)}...</td>
+                          <td className="px-6 py-3.5 font-mono text-[12px] font-medium text-foreground">{finding.technology}</td>
+                          <td className="px-6 py-3.5">
+                            <span className="inline-flex items-center rounded-[6px] border border-border bg-secondary px-1.5 py-0.5 font-mono text-[12px] tabular-nums text-foreground">
+                              {finding.confidence}%
+                            </span>
+                          </td>
+                          <td className="px-6 py-3.5 text-right text-[12px] tabular-nums text-muted-foreground">
+                            {finding.created_at ? new Date(finding.created_at).toLocaleTimeString() : 'Just now'}
+                          </td>
+                        </tr>
+                      ))}
+                    </CollapsibleContent>
+                    <tfoot>
+                      <tr>
+                        <td colSpan={4} className="border-t border-border px-6 py-3 text-center">
+                          <CollapsibleTrigger className="inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] px-2 py-1 text-[12px] font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30">
+                            {showAllTech ? 'Show Less' : `Show All (${techFindings.length})`}
+                            <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showAllTech ? 'rotate-180' : ''}`} aria-hidden="true" />
+                          </CollapsibleTrigger>
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </>
+                )}
               </table>
             </div>
-          </div>
+          </Collapsible>
 
         </div>
 
@@ -601,31 +632,30 @@ export default function Dashboard() {
             </p>
 
             {/* Target Type Selector */}
-            <div className="mb-5 grid grid-cols-2 gap-1 rounded-[10px] border border-border bg-secondary p-1">
-              <button
-                type="button"
-                onClick={() => setScanType('web')}
-                className={`cursor-pointer rounded-[8px] py-2 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
-                  scanType === 'web'
-                    ? 'border border-border bg-card text-foreground shadow-sm'
-                    : 'border border-transparent text-muted-foreground hover:text-foreground'
-                }`}
+            <ToggleGroup
+              aria-label="Scan target type"
+              value={[scanType]}
+              onValueChange={(nextValue) => {
+                if (nextValue.length > 0) {
+                  setScanType(nextValue[0] as 'web' | 'git');
+                }
+              }}
+              className="mb-5 grid grid-cols-2 gap-1 rounded-[10px] border border-border bg-secondary p-1"
+            >
+              <ToggleGroupItem
+                value="web"
+                className="cursor-pointer rounded-[8px] py-2 text-[13px] font-medium transition-colors border border-transparent text-muted-foreground hover:text-foreground data-[pressed]:border-border data-[pressed]:bg-card data-[pressed]:text-foreground data-[pressed]:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
               >
                 Web Application
-              </button>
-              <button
-                type="button"
-                onClick={() => setScanType('git')}
-                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-[8px] py-2 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
-                  scanType === 'git'
-                    ? 'border border-border bg-card text-foreground shadow-sm'
-                    : 'border border-transparent text-muted-foreground hover:text-foreground'
-                }`}
+              </ToggleGroupItem>
+              <ToggleGroupItem
+                value="git"
+                className="flex cursor-pointer items-center justify-center gap-1.5 rounded-[8px] py-2 text-[13px] font-medium transition-colors border border-transparent text-muted-foreground hover:text-foreground data-[pressed]:border-border data-[pressed]:bg-card data-[pressed]:text-foreground data-[pressed]:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
               >
                 <span>GitHub Repo</span>
                 <span className="rounded-full border border-border bg-secondary px-1.5 py-0.5 font-mono text-[12px] leading-none text-muted-foreground">Secret</span>
-              </button>
-            </div>
+              </ToggleGroupItem>
+            </ToggleGroup>
             
             <div className="space-y-4">
               <div>

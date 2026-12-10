@@ -29,6 +29,11 @@ import {
 import { MonacoDiffViewer, PatchItem } from '@/components/MonacoDiffViewer';
 import { SentinelMark } from '@/components/SentinelMark';
 import { useToast } from '@/components/Toast';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import { formatTargetDisplay } from '@/lib/utils/target-resolver';
 
 interface ReportData {
@@ -560,48 +565,51 @@ export default function ReportPage() {
 
                     {/* Raw HTTP Interaction Stream (-irr) */}
                     {(evidence.httpRequest || evidence.httpResponse) && (
-                      <div className="mt-4 overflow-hidden rounded-lg border border-border">
-                        <button
-                          onClick={() => toggleHttpExpand(finding.id)}
-                          className="w-full px-4 py-2.5 bg-muted/30 hover:bg-muted/50 transition-colors flex items-center justify-between gap-3 text-left cursor-pointer"
-                        >
+                      <Collapsible
+                        open={Boolean(expandedHttp[finding.id])}
+                        onOpenChange={() => toggleHttpExpand(finding.id)}
+                        className="mt-4 overflow-hidden rounded-lg border border-border"
+                      >
+                        <CollapsibleTrigger className="w-full px-4 py-2.5 bg-muted/30 hover:bg-muted/50 transition-colors flex items-center justify-between gap-3 text-left cursor-pointer">
                           <div className="flex items-center gap-2 min-w-0">
-                            <Code2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                            <Code2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                             <span className="truncate font-mono text-[10.5px] font-medium text-muted-foreground uppercase tracking-[0.12em]">
                               Raw HTTP Interaction Stream (-irr Evidence)
                             </span>
                           </div>
                           <div className="flex shrink-0 items-center gap-1 font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted-foreground">
                             <span>{expandedHttp[finding.id] ? 'Hide' : 'Inspect'} Stream</span>
-                            {expandedHttp[finding.id] ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                            {expandedHttp[finding.id] ? (
+                              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                            ) : (
+                              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
                           </div>
-                        </button>
+                        </CollapsibleTrigger>
 
-                        {expandedHttp[finding.id] && (
-                          <div className="space-y-4 border-t border-border bg-muted/20 p-4">
-                            {evidence.httpRequest && (
-                              <div>
-                                <div className="mb-1.5 font-mono text-[10.5px] uppercase tracking-[0.16em] text-muted-foreground">
-                                  Raw HTTP Request Sent
-                                </div>
-                                <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-relaxed text-foreground">
-                                  {evidence.httpRequest}
-                                </pre>
+                        <CollapsibleContent className="space-y-4 border-t border-border bg-muted/20 p-4">
+                          {evidence.httpRequest && (
+                            <div>
+                              <div className="mb-1.5 font-mono text-[10.5px] uppercase tracking-[0.16em] text-muted-foreground">
+                                Raw HTTP Request Sent
                               </div>
-                            )}
-                            {evidence.httpResponse && (
-                              <div>
-                                <div className="mb-1.5 font-mono text-[10.5px] uppercase tracking-[0.16em] text-muted-foreground">
-                                  Raw HTTP Response Received
-                                </div>
-                                <pre className="max-h-[260px] overflow-x-auto whitespace-pre-wrap rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-relaxed text-muted-foreground">
-                                  {evidence.httpResponse}
-                                </pre>
+                              <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-relaxed text-foreground">
+                                {evidence.httpRequest}
+                              </pre>
+                            </div>
+                          )}
+                          {evidence.httpResponse && (
+                            <div>
+                              <div className="mb-1.5 font-mono text-[10.5px] uppercase tracking-[0.16em] text-muted-foreground">
+                                Raw HTTP Response Received
                               </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
+                              <pre className="max-h-[260px] overflow-x-auto whitespace-pre-wrap rounded-lg border border-border bg-card p-3 font-mono text-[12px] leading-relaxed text-muted-foreground">
+                                {evidence.httpResponse}
+                              </pre>
+                            </div>
+                          )}
+                        </CollapsibleContent>
+                      </Collapsible>
                     )}
                   </article>
                 );
