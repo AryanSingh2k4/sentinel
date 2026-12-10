@@ -43,6 +43,9 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { formatTargetDisplay } from '@/lib/utils/target-resolver';
 import { useToast } from '@/components/Toast';
+import { useAnnounce } from '@/components/LiveAnnouncer';
+
+const LOG_THROTTLE_MS = 500;
 
 // Types
 interface ScanMeta {
@@ -158,6 +161,11 @@ export default function ScanConsolePage() {
   // Live Counter
   const [durationText, setDurationText] = useState('00:00');
   const { toast } = useToast();
+  const { announce } = useAnnounce();
+  const [throttledEvents, setThrottledEvents] = useState<EventItem[]>([]);
+  const lastLogFlushRef = useRef<number>(0);
+  const logThrottleTimerRef = useRef<number | null>(null);
+  const prevScanStatusRef = useRef<string | null>(null);
 
   // Discovery Tabs State
   const [activeTab, setActiveTab] = useState<'urls' | 'techs' | 'findings'>('urls');
@@ -367,12 +375,47 @@ export default function ScanConsolePage() {
     return () => clearInterval(timer);
   }, [data?.scan?.started_at, data?.scan?.completed_at, data?.scan?.status, data?.events]);
 
+  // 5b. Throttle rapid event bursts for the live terminal log region
+  useEffect(() => {
+    const incomingEvents = data?.events;
+    if (!incomingEvents) {
+      setThrottledEvents([]);
+      return;
+    }
+
+    const now = Date.now();
+    const elapsed = now - lastLogFlushRef.current;
+
+    if (logThrottleTimerRef.current !== null) {
+      window.clearTimeout(logThrottleTimerRef.current);
+      logThrottleTimerRef.current = null;
+    }
+
+    if (lastLogFlushRef.current === 0 || elapsed >= LOG_THROTTLE_MS) {
+      lastLogFlushRef.current = now;
+      setThrottledEvents(incomingEvents);
+    } else {
+      logThrottleTimerRef.current = window.setTimeout(() => {
+        lastLogFlushRef.current = Date.now();
+        setThrottledEvents(incomingEvents);
+        logThrottleTimerRef.current = null;
+      }, LOG_THROTTLE_MS - elapsed);
+    }
+
+    return () => {
+      if (logThrottleTimerRef.current !== null) {
+        window.clearTimeout(logThrottleTimerRef.current);
+        logThrottleTimerRef.current = null;
+      }
+    };
+  }, [data?.events]);
+
   // 6. Auto-scroll terminal to bottom (scrolls only internal terminal container, never the window/page)
   useEffect(() => {
     if (autoScroll && terminalContainerRef.current) {
       terminalContainerRef.current.scrollTop = terminalContainerRef.current.scrollHeight;
     }
-  }, [data?.events, autoScroll, isLogsCleared]);
+  }, [throttledEvents, autoScroll, isLogsCleared]);
 
   // 7. Cancel Scan Handler
   const handleCancelScan = async () => {
@@ -423,9 +466,13 @@ export default function ScanConsolePage() {
           }`
       )
       .join('\n');
-    navigator.clipboard.writeText(logText);
-    setCopiedLog(true);
-    setTimeout(() => setCopiedLog(false), 2000);
+    Promise.resolve(navigator.clipboard?.writeText(logText))
+      .then(() => {
+        setCopiedLog(true);
+        announce('Console logs copied to clipboard', 'polite');
+        setTimeout(() => setCopiedLog(false), 2000);
+      })
+      .catch(() => {});
   };
 
   // Helper: Download log file
@@ -591,10 +638,38 @@ export default function ScanConsolePage() {
     }
   }, [data?.scan?.target_type, data?.scan?.status]);
 
+  // Announce pipeline phase transitions politely
+  useEffect(() => {
+    const rawStatus = data?.scan?.status;
+    if (!rawStatus) return;
+
+    const normalizedStatus = rawStatus.toUpperCase();
+    if (prevScanStatusRef.current === null) {
+      prevScanStatusRef.current = normalizedStatus;
+      return;
+    }
+
+    if (prevScanStatusRef.current === normalizedStatus) return;
+    prevScanStatusRef.current = normalizedStatus;
+
+    const activeStep = pipelineSteps.find((step) => step.state === 'active');
+    if (activeStep) {
+      announce(`Scan phase changed to ${activeStep.label}`, 'polite');
+    } else if (normalizedStatus === 'COMPLETED') {
+      announce('Scan completed. All pipeline phases finished.', 'polite');
+    } else if (normalizedStatus === 'FAILED') {
+      announce('Scan failed.', 'polite');
+    } else if (normalizedStatus === 'CANCELLED') {
+      announce('Scan cancelled.', 'polite');
+    } else {
+      announce(`Scan status changed to ${normalizedStatus}`, 'polite');
+    }
+  }, [data?.scan?.status, pipelineSteps, announce]);
+
   // Filtered Events
   const filteredEvents = useMemo(() => {
-    if (!data?.events || isLogsCleared) return [];
-    return data.events.filter((evt) => {
+    if (!throttledEvents.length || isLogsCleared) return [];
+    return throttledEvents.filter((evt) => {
       // 1. Tag filter
       if (logFilter !== 'ALL') {
         const type = evt.event_type.toUpperCase();
@@ -617,7 +692,7 @@ export default function ScanConsolePage() {
 
       return true;
     });
-  }, [data?.events, logFilter, logSearchQuery, isLogsCleared]);
+  }, [throttledEvents, logFilter, logSearchQuery, isLogsCleared]);
 
   // Filtered URLs
   const filteredUrls = useMemo(() => {
@@ -1175,7 +1250,9 @@ export default function ScanConsolePage() {
                 </button>
 
                 <button
+                  type="button"
                   onClick={handleCopyLogs}
+                  aria-label={copiedLog ? 'Logs copied to clipboard' : 'Copy logs to clipboard'}
                   className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors border border-transparent hover:border-border cursor-pointer"
                   title="Copy logs to clipboard"
                 >
@@ -1237,6 +1314,10 @@ export default function ScanConsolePage() {
             {/* Terminal Body */}
             <div
               ref={terminalContainerRef}
+              role="log"
+              aria-live="polite"
+              aria-relevant="additions"
+              aria-label="Console log stream"
               className="flex-1 p-4 overflow-y-auto font-mono text-[12px] leading-relaxed space-y-1.5 bg-background"
             >
               {filteredEvents.length === 0 ? (

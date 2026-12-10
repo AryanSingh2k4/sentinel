@@ -29,6 +29,7 @@ import {
 import { MonacoDiffViewer, PatchItem } from '@/components/MonacoDiffViewer';
 import { SentinelMark } from '@/components/SentinelMark';
 import { useToast } from '@/components/Toast';
+import { useAnnounce } from '@/components/LiveAnnouncer';
 import { formatTargetDisplay } from '@/lib/utils/target-resolver';
 
 interface ReportData {
@@ -94,14 +95,19 @@ export default function ReportPage() {
   const [error, setError] = useState<string | null>(null);
   const [copiedCurls, setCopiedCurls] = useState<Record<string, boolean>>({});
   const { toast } = useToast();
+  const { announce } = useAnnounce();
   const [expandedHttp, setExpandedHttp] = useState<Record<string, boolean>>({});
 
   const handleCopyCurl = (findingId: string, curlCmd: string) => {
-    navigator.clipboard.writeText(curlCmd);
-    setCopiedCurls(prev => ({ ...prev, [findingId]: true }));
-    setTimeout(() => {
-      setCopiedCurls(prev => ({ ...prev, [findingId]: false }));
-    }, 2000);
+    Promise.resolve(navigator.clipboard?.writeText(curlCmd))
+      .then(() => {
+        setCopiedCurls(prev => ({ ...prev, [findingId]: true }));
+        announce('cURL proof of concept copied to clipboard', 'polite');
+        setTimeout(() => {
+          setCopiedCurls(prev => ({ ...prev, [findingId]: false }));
+        }, 2000);
+      })
+      .catch(() => {});
   };
 
   const toggleHttpExpand = (findingId: string) => {
@@ -536,6 +542,7 @@ export default function ReportPage() {
                             </span>
                           </div>
                           <button
+                            type="button"
                             onClick={() => handleCopyCurl(finding.id, evidence.curlCommand!)}
                             className="inline-flex shrink-0 items-center gap-1.5 rounded-[8px] border border-border bg-card px-2.5 py-1 font-mono text-[12px] text-foreground transition-colors hover:bg-secondary cursor-pointer shadow-xs"
                           >

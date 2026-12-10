@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useTheme } from 'next-themes';
 import { Check, Copy, ExternalLink, GitBranch, GitPullRequest, ShieldCheck, Columns, AlignJustify } from 'lucide-react';
+import { useAnnounce } from '@/components/LiveAnnouncer';
 
 // Dynamic import for Monaco Diff Editor to avoid SSR hydration issues
 const DiffEditor = dynamic(
@@ -42,15 +43,20 @@ interface MonacoDiffViewerProps {
 
 export function MonacoDiffViewer({ patch }: MonacoDiffViewerProps) {
   const { resolvedTheme } = useTheme();
+  const { announce } = useAnnounce();
   const [copiedDiff, setCopiedDiff] = useState(false);
   const [inlineView, setInlineView] = useState(false);
 
   const isDark = resolvedTheme === 'dark';
 
   const handleCopyDiff = () => {
-    navigator.clipboard.writeText(patch.unifiedDiff);
-    setCopiedDiff(true);
-    setTimeout(() => setCopiedDiff(false), 2000);
+    Promise.resolve(navigator.clipboard?.writeText(patch.unifiedDiff))
+      .then(() => {
+        setCopiedDiff(true);
+        announce(`Diff for ${patch.fileLocation} copied to clipboard`, 'polite');
+        setTimeout(() => setCopiedDiff(false), 2000);
+      })
+      .catch(() => {});
   };
 
   // Determine file language for Monaco
@@ -97,6 +103,7 @@ export function MonacoDiffViewer({ patch }: MonacoDiffViewerProps) {
         {/* Action Controls */}
         <div className="flex items-center gap-2 shrink-0">
           <button
+            type="button"
             onClick={() => setInlineView(!inlineView)}
             title={inlineView ? 'Switch to side-by-side diff' : 'Switch to unified inline diff'}
             className="px-2.5 py-1 text-[12px] font-mono bg-card hover:bg-secondary border border-border text-muted-foreground hover:text-foreground rounded-[6px] transition-colors flex items-center gap-1.5 cursor-pointer"
@@ -106,6 +113,7 @@ export function MonacoDiffViewer({ patch }: MonacoDiffViewerProps) {
           </button>
 
           <button
+            type="button"
             onClick={handleCopyDiff}
             className="px-2.5 py-1 text-[12px] font-mono bg-card hover:bg-secondary border border-border text-muted-foreground hover:text-foreground rounded-[6px] transition-colors flex items-center gap-1.5 cursor-pointer"
           >
