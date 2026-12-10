@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/agents/base';
-import { createClient } from '@/lib/supabase/server';
+import { requireAuthenticatedUser } from '@/lib/supabase/server';
 import { resolveScanTarget } from '@/lib/utils/target-resolver';
 
 export const dynamic = 'force-dynamic';
@@ -11,18 +11,15 @@ export async function GET(
 ) {
   // TODO: In production, verify scan ownership via authenticated user's operator_id
   try {
+    const { response } = await requireAuthenticatedUser();
+    if (response) {
+      return response;
+    }
+
     const { scanId } = await params;
 
     if (!scanId) {
       return NextResponse.json({ error: 'Scan ID is required' }, { status: 400 });
-    }
-
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    // Bypassed if running locally or demo mode without auth setup
-    if (!user && process.env.NODE_ENV === 'production' && process.env.ENFORCE_AUTH === 'true') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     // 1. Fetch scan metadata and linked target
@@ -176,6 +173,11 @@ export async function PATCH(
 ) {
   // TODO: In production, verify scan ownership via authenticated user's operator_id
   try {
+    const { response } = await requireAuthenticatedUser();
+    if (response) {
+      return response;
+    }
+
     const { scanId } = await params;
 
     if (!scanId) {

@@ -1,17 +1,14 @@
 import { NextResponse } from 'next/server';
 import { scanQueue, webQueue, gitQueue } from '@/lib/queue/bull';
-import { createClient } from '@/lib/supabase/server';
+import { requireAuthenticatedUser } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/agents/base';
 import { parseGitTarget } from '@/lib/utils/target-resolver';
 
 export async function POST(req: Request) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    // In production, enforce authentication if needed. Bypassed for local/hackathon testing.
-    if (!user && process.env.NODE_ENV === 'production' && process.env.ENFORCE_AUTH === 'true') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const { user, response } = await requireAuthenticatedUser();
+    if (response) {
+      return response;
     }
 
     const body = await req.json();
