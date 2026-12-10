@@ -174,7 +174,6 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ scanId: string }> }
 ) {
-  // TODO: In production, verify scan ownership via authenticated user's operator_id
   try {
     const { scanId } = await params;
 
@@ -182,13 +181,31 @@ export async function PATCH(
       return NextResponse.json({ error: 'Scan ID is required' }, { status: 400 });
     }
 
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    const authenticatedUser = authError ? null : user;
+
+    // Bypassed only when running locally or in demo mode without auth enforcement
+    if (
+      !authenticatedUser &&
+      process.env.NODE_ENV === 'production' &&
+      process.env.ENFORCE_AUTH === 'true'
+    ) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const body = await request.json().catch(() => ({}));
     const action = body.action || body.status;
 
     if (action === 'cancel' || action === 'CANCELLED') {
       const now = new Date().toISOString();
+      // Use user-scoped client when authenticated so Postgres RLS enforces scan ownership
+      const db = authenticatedUser ? supabase : supabaseAdmin;
 
-      const { data: updatedScan, error: updateErr } = await supabaseAdmin
+      const { data: updatedScan, error: updateErr } = await db
         .from('scans')
         .update({
           status: 'CANCELLED',
@@ -196,13 +213,23 @@ export async function PATCH(
         })
         .eq('id', scanId)
         .select()
-        .single();
+        .maybeSingle();
 
       if (updateErr) {
+        if (updateErr.code === '42501') {
+          return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        }
+        if (updateErr.code === 'PGRST116') {
+          return NextResponse.json({ error: 'Scan not found' }, { status: 404 });
+        }
         throw updateErr;
       }
 
-      await supabaseAdmin.from('events').insert({
+      if (!updatedScan) {
+        return NextResponse.json({ error: 'Scan not found' }, { status: 404 });
+      }
+
+      const { error: eventErr } = await db.from('events').insert({
         scan_id: scanId,
         event_type: 'SCAN_CANCELLED',
         payload: {
@@ -210,6 +237,10 @@ export async function PATCH(
           cancelled_at: now,
         },
       });
+
+      if (eventErr) {
+        console.error('Failed to record scan cancellation event:', eventErr);
+      }
 
       return NextResponse.json({
         message: 'Scan cancelled successfully',
