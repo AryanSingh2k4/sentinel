@@ -260,8 +260,19 @@ export function resolveScanTarget(scan: ScanTargetInput | any, fallbackTitle?: s
   const isProfileGit = Boolean(scan?.profile && scan.profile.toLowerCase().includes('git'));
   const isGit = gitInfo.isGit || isProfileGit;
 
-  const display = formatTargetDisplay(raw);
-  const shortDisplay = formatTargetDisplay(raw, { shortGit: true });
+  let display: string;
+  let shortDisplay: string;
+  if (!raw || isPlaceholder(raw)) {
+    display = 'Active Target';
+    shortDisplay = 'Active Target';
+  } else if (gitInfo.isGit) {
+    display = gitInfo.fullName;
+    shortDisplay = gitInfo.shortName;
+  } else {
+    const cleaned = raw.trim();
+    display = cleaned;
+    shortDisplay = cleaned;
+  }
 
   let baseUrl = raw;
   if (gitInfo.isGit) {
