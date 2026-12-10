@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/agents/base';
 import { createClient } from '@/lib/supabase/server';
 import { resolveScanTarget } from '@/lib/utils/target-resolver';
 
@@ -9,24 +8,22 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ scanId: string }> }
 ) {
-  // TODO: In production, verify scan ownership via authenticated user's operator_id
   try {
+    const supabase = await createClient();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { scanId } = await params;
 
     if (!scanId) {
       return NextResponse.json({ error: 'Scan ID is required' }, { status: 400 });
     }
 
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    // Bypassed if running locally or demo mode without auth setup
-    if (!user && process.env.NODE_ENV === 'production' && process.env.ENFORCE_AUTH === 'true') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
     // 1. Fetch scan metadata and linked target
-    const { data: scan, error: scanErr } = await supabaseAdmin
+    const { data: scan, error: scanErr } = await supabase
       .from('scans')
       .select(`
         id,
@@ -51,7 +48,7 @@ export async function GET(
     }
 
     // 2. Fetch event history ordered by created_at ascending
-    const { data: events, error: eventsErr } = await supabaseAdmin
+    const { data: events, error: eventsErr } = await supabase
       .from('events')
       .select('*')
       .eq('scan_id', scanId)
@@ -62,7 +59,7 @@ export async function GET(
     }
 
     // 3. Fetch discovered URLs
-    const { data: discoveredUrls, error: urlsErr } = await supabaseAdmin
+    const { data: discoveredUrls, error: urlsErr } = await supabase
       .from('discovered_urls')
       .select('*')
       .eq('scan_id', scanId)
@@ -73,7 +70,7 @@ export async function GET(
     }
 
     // 4. Fetch discovered technologies
-    const { data: discoveredTechs, error: techsErr } = await supabaseAdmin
+    const { data: discoveredTechs, error: techsErr } = await supabase
       .from('discovered_technologies')
       .select('*')
       .eq('scan_id', scanId)
@@ -84,7 +81,7 @@ export async function GET(
     }
 
     // 5. Fetch candidate findings
-    const { data: candidateFindings, error: candErr } = await supabaseAdmin
+    const { data: candidateFindings, error: candErr } = await supabase
       .from('candidate_findings')
       .select('*')
       .eq('scan_id', scanId)
@@ -99,7 +96,7 @@ export async function GET(
     let confirmedFindings: any[] = [];
 
     if (candidateIds.length > 0) {
-      const { data: confFindings, error: confErr } = await supabaseAdmin
+      const { data: confFindings, error: confErr } = await supabase
         .from('confirmed_findings')
         .select(`
           id,
@@ -137,7 +134,7 @@ export async function GET(
     const effectiveStartedAt = scan.started_at || firstEventTime || (scan as any).created_at || null;
 
     if (!scan.started_at && effectiveStartedAt) {
-      await supabaseAdmin
+      await supabase
         .from('scans')
         .update({ started_at: effectiveStartedAt })
         .eq('id', scanId);
@@ -174,8 +171,14 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ scanId: string }> }
 ) {
-  // TODO: In production, verify scan ownership via authenticated user's operator_id
   try {
+    const supabase = await createClient();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { scanId } = await params;
 
     if (!scanId) {
@@ -188,7 +191,7 @@ export async function PATCH(
     if (action === 'cancel' || action === 'CANCELLED') {
       const now = new Date().toISOString();
 
-      const { data: updatedScan, error: updateErr } = await supabaseAdmin
+      const { data: updatedScan, error: updateErr } = await supabase
         .from('scans')
         .update({
           status: 'CANCELLED',
@@ -196,13 +199,17 @@ export async function PATCH(
         })
         .eq('id', scanId)
         .select()
-        .single();
+        .maybeSingle();
 
       if (updateErr) {
         throw updateErr;
       }
 
-      await supabaseAdmin.from('events').insert({
+      if (!updatedScan) {
+        return NextResponse.json({ error: 'Scan not found' }, { status: 404 });
+      }
+
+      await supabase.from('events').insert({
         scan_id: scanId,
         event_type: 'SCAN_CANCELLED',
         payload: {

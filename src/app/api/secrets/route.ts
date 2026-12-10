@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/agents/base';
 import { createClient } from '@/lib/supabase/server';
 import { resolveScanTarget, isPlaceholder, parseGitTarget } from '@/lib/utils/target-resolver';
 
@@ -139,17 +138,16 @@ function parseSecretFinding(
 }
 
 export async function GET() {
-  // TODO: In production, filter all queries by authenticated user's operator_id to prevent data leakage
   try {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
 
-    if (!user && process.env.NODE_ENV === 'production') {
+    if (authError || !user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // 1. Fetch all scans with target relationships
-    const { data: scans, error: scansError } = await supabaseAdmin
+    // 1. Fetch scans with target relationships scoped by RLS
+    const { data: scans, error: scansError } = await supabase
       .from('scans')
       .select(`
         id,
@@ -166,8 +164,8 @@ export async function GET() {
 
     if (scansError) throw scansError;
 
-    // 2. Fetch candidate findings
-    const { data: candidateFindings, error: candidateError } = await supabaseAdmin
+    // 2. Fetch candidate findings scoped by RLS
+    const { data: candidateFindings, error: candidateError } = await supabase
       .from('candidate_findings')
       .select(`
         id,
@@ -183,8 +181,8 @@ export async function GET() {
 
     if (candidateError) throw candidateError;
 
-    // 3. Fetch confirmed findings
-    const { data: confirmedFindings, error: confirmedError } = await supabaseAdmin
+    // 3. Fetch confirmed findings scoped by RLS
+    const { data: confirmedFindings, error: confirmedError } = await supabase
       .from('confirmed_findings')
       .select(`
         id,
