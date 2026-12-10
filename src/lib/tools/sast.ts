@@ -179,24 +179,55 @@ const ALLOWED_EXTENSIONS = new Set([
  * Shallow clone a Git repository to a local directory for deep SAST code analysis
  */
 export async function cloneRepository(repoUrl: string, targetDir: string): Promise<boolean> {
+  let cleanUrl = repoUrl.trim();
+  if (!cleanUrl) {
+    return false;
+  }
+
+  if (/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(cleanUrl)) {
+    cleanUrl = `https://github.com/${cleanUrl}`;
+  } else if (
+    !/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(cleanUrl) &&
+    !/^(?:git@|ext::|file:|javascript:|data:)/i.test(cleanUrl)
+  ) {
+    cleanUrl = `https://${cleanUrl}`;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(cleanUrl);
+  } catch {
+    return false;
+  }
+
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    return false;
+  }
+
+  const normalizedUrl = parsed.toString();
+  const childEnv: NodeJS.ProcessEnv = { ...process.env };
+  delete childEnv.GITHUB_TOKEN;
+
+  const githubToken = process.env.GITHUB_TOKEN?.trim();
+  const isExactGithubHttps =
+    parsed.protocol === 'https:' &&
+    parsed.hostname.toLowerCase() === 'github.com' &&
+    parsed.port === '' &&
+    parsed.username === '' &&
+    parsed.password === '';
+
+  if (githubToken && isExactGithubHttps) {
+    const basicAuth = Buffer.from(`x-access-token:${githubToken}`, 'utf8').toString('base64');
+    childEnv.GIT_CONFIG_COUNT = '1';
+    childEnv.GIT_CONFIG_KEY_0 = 'http.https://github.com/.extraheader';
+    childEnv.GIT_CONFIG_VALUE_0 = `AUTHORIZATION: basic ${basicAuth}`;
+  }
+
   return new Promise((resolve) => {
-    let cleanUrl = repoUrl.trim();
-    if (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://') && !cleanUrl.startsWith('git@')) {
-      if (/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(cleanUrl)) {
-        cleanUrl = `https://github.com/${cleanUrl}`;
-      } else {
-        cleanUrl = `https://${cleanUrl}`;
-      }
-    }
-
-    // Embed GITHUB_TOKEN if available and it's a GitHub URL
-    if (process.env.GITHUB_TOKEN && cleanUrl.includes('github.com') && !cleanUrl.includes('@')) {
-      cleanUrl = cleanUrl.replace('https://github.com', `https://${process.env.GITHUB_TOKEN}@github.com`);
-    }
-
-    const gitProc = spawn('git', ['clone', '--depth', '1', cleanUrl, targetDir], {
+    const gitProc = spawn('git', ['clone', '--depth', '1', '--', normalizedUrl, targetDir], {
       stdio: ['ignore', 'pipe', 'pipe'],
       timeout: 60000, // 60s timeout
+      env: childEnv,
     });
 
     gitProc.on('close', (code) => {
