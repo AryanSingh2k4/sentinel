@@ -1229,7 +1229,7 @@ export default function ScanConsolePage() {
                   placeholder="Filter logs..."
                   value={logSearchQuery}
                   onChange={(e) => setLogSearchQuery(e.target.value)}
-                  className="w-full h-7 bg-card border border-border rounded-md pl-7 pr-3 text-[11px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/60"
+                  className="w-full h-7 bg-card border border-border rounded-md pl-7 pr-3 text-[11px] text-foreground placeholder:text-muted-foreground focus:border-primary focus-ring"
                 />
               </div>
             </div>
@@ -1423,7 +1423,7 @@ export default function ScanConsolePage() {
                       placeholder="Search mapped endpoints..."
                       value={urlSearch}
                       onChange={(e) => setUrlSearch(e.target.value)}
-                      className="w-full h-8 bg-muted border border-border rounded-lg pl-8 pr-3 text-[12px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/60"
+                      className="w-full h-8 bg-muted border border-border rounded-lg pl-8 pr-3 text-[12px] text-foreground placeholder:text-muted-foreground focus:border-primary focus-ring"
                     />
                   </div>
                 </div>
@@ -1495,7 +1495,7 @@ export default function ScanConsolePage() {
                       placeholder="Search technologies..."
                       value={techSearch}
                       onChange={(e) => setTechSearch(e.target.value)}
-                      className="w-full h-8 bg-muted border border-border rounded-lg pl-8 pr-3 text-[12px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/60"
+                      className="w-full h-8 bg-muted border border-border rounded-lg pl-8 pr-3 text-[12px] text-foreground placeholder:text-muted-foreground focus:border-primary focus-ring"
                     />
                   </div>
                 </div>
@@ -1641,7 +1641,7 @@ export default function ScanConsolePage() {
                             <div className="mt-2">
                               <button
                                 onClick={() => toggleFindingExpand(item.id)}
-                                className="text-[12px] text-muted-foreground hover:text-foreground flex items-center gap-1 font-mono focus:outline-none focus-visible:underline cursor-pointer transition-colors"
+                                className="text-[12px] text-muted-foreground hover:text-foreground flex items-center gap-1 font-mono rounded-[4px] focus-ring focus-visible:underline cursor-pointer transition-colors"
                               >
                                 {isExpanded ? 'Hide AI Reasoning' : 'View AI Rationale'}
                                 {isExpanded ? (

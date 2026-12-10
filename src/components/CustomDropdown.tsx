@@ -60,7 +60,7 @@ export function CustomDropdown<T extends string = string>({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`h-[34px] px-3.5 bg-card hover:bg-secondary/80 border border-border rounded-full text-[13px] font-medium text-foreground transition-all flex items-center gap-2 cursor-pointer outline-none focus:border-primary shadow-none ${buttonClassName}`}
+        className={`h-[34px] px-3.5 bg-card hover:bg-secondary/80 border border-border rounded-full text-[13px] font-medium text-foreground transition-all flex items-center gap-2 cursor-pointer focus:border-primary focus-ring shadow-none ${buttonClassName}`}
       >
         {selectedOption?.dotColor && (
           <span className={`h-2 w-2 rounded-full shrink-0 ${selectedOption.dotColor}`} />
@@ -87,7 +87,7 @@ export function CustomDropdown<T extends string = string>({
                   onChange(opt.value);
                   setIsOpen(false);
                 }}
-                className={`w-full text-left px-3.5 py-2 text-[13px] transition-colors flex items-center justify-between cursor-pointer ${
+                className={`w-full text-left px-3.5 py-2 text-[13px] transition-colors flex items-center justify-between cursor-pointer focus-ring-inset ${
                   isSelected
                     ? 'bg-primary/10 text-primary font-medium'
                     : 'text-foreground hover:bg-secondary'

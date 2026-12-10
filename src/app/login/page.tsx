@@ -97,7 +97,7 @@ function Field({
           placeholder={placeholder}
           autoComplete={autoComplete}
           disabled={disabled}
-          className="h-12 w-full rounded-[10px] border border-border bg-card pl-11 pr-11 text-[14px] text-foreground shadow-[0_1px_0_rgba(26,25,23,0.02)] transition-colors placeholder:text-muted-foreground/60 hover:border-border/80 focus:border-primary/60 focus:outline-none focus:ring-4 focus:ring-primary/10 disabled:cursor-not-allowed disabled:opacity-60"
+          className="h-12 w-full rounded-[10px] border border-border bg-card pl-11 pr-11 text-[14px] text-foreground shadow-[0_1px_0_rgba(26,25,23,0.02)] transition-colors placeholder:text-muted-foreground/60 hover:border-border/80 focus:border-primary focus-ring disabled:cursor-not-allowed disabled:opacity-60"
         />
         {trailing ? (
           <div className="absolute right-2 top-1/2 -translate-y-1/2">{trailing}</div>
@@ -447,7 +447,7 @@ export default function LoginPage() {
                         type="button"
                         onClick={() => setShowPassword((value) => !value)}
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-ring"
                       >
                         {showPassword ? (
                           <EyeOff className="h-4 w-4" />
@@ -496,7 +496,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="group mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary text-[13px] font-semibold text-primary-foreground shadow-[0_12px_30px_-14px_rgba(201,100,66,0.7)] transition-all hover:bg-primary-hover focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60"
+                className="group mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary text-[13px] font-semibold text-primary-foreground shadow-[0_12px_30px_-14px_rgba(201,100,66,0.7)] transition-all hover:bg-primary-hover focus-ring disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? (
                   <>

@@ -96,48 +96,46 @@ function SidebarContent({
           collapsed ? 'justify-center px-3' : 'justify-between px-5'
         }`}
       >
-        {collapsed ? (
+        {!collapsed ? (
+          <Link
+            href="/"
+            onClick={onNavigate}
+            className="flex items-center rounded-[8px] focus-ring-inset"
+          >
+            <SentinelLogo className="h-8 w-auto" />
+          </Link>
+        ) : null}
+        {onToggleCollapse ? (
           <button
             type="button"
             onClick={onToggleCollapse}
-            aria-label="Expand sidebar"
-            title="Expand sidebar"
-            className="group relative flex h-10 w-10 items-center justify-center rounded-[10px] transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className={
+              collapsed
+                ? 'group relative flex h-10 w-10 items-center justify-center rounded-[10px] transition-colors hover:bg-accent focus-ring-inset'
+                : 'flex h-8 w-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-ring-inset'
+            }
           >
-            <SentinelMark className="h-9 w-auto transition-opacity duration-150 group-hover:opacity-0" />
-            <ChevronsRight className="absolute h-4 w-4 text-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
+            {collapsed ? (
+              <>
+                <SentinelMark className="h-9 w-auto transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0" />
+                <ChevronsRight className="absolute h-4 w-4 text-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100" />
+              </>
+            ) : (
+              <ChevronsLeft className="h-4 w-4" />
+            )}
           </button>
-        ) : (
-          <>
-            <Link
-              href="/"
-              onClick={onNavigate}
-              className="flex items-center rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-            >
-              <SentinelLogo className="h-8 w-auto" />
-            </Link>
-            {onToggleCollapse ? (
-              <button
-                type="button"
-                onClick={onToggleCollapse}
-                aria-label="Collapse sidebar"
-                title="Collapse sidebar"
-                className="flex h-8 w-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-              >
-                <ChevronsLeft className="h-4 w-4" />
-              </button>
-            ) : onClose ? (
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close navigation"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground lg:hidden"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            ) : null}
-          </>
-        )}
+        ) : onClose ? (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close navigation"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-ring-inset lg:hidden"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        ) : null}
       </div>
 
       <button
@@ -150,8 +148,8 @@ function SidebarContent({
         aria-label="Search"
         className={
           collapsed
-            ? 'mx-auto mt-1 flex h-9 w-9 items-center justify-center rounded-[8px] border border-border bg-background/60 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'
-            : 'mx-3 mt-1 flex h-9 items-center gap-2 rounded-[8px] border border-border bg-background/60 px-3 text-[12px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'
+            ? 'mx-auto mt-1 flex h-9 w-9 items-center justify-center rounded-[8px] border border-border bg-background/60 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-ring-inset'
+            : 'mx-3 mt-1 flex h-9 items-center gap-2 rounded-[8px] border border-border bg-background/60 px-3 text-[12px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-ring-inset'
         }
       >
         <Search className="h-3.5 w-3.5" />
@@ -189,7 +187,7 @@ function SidebarContent({
               title={item.label}
               aria-label={item.label}
               aria-current={active ? 'page' : undefined}
-              className={`group flex items-center rounded-[10px] py-2.5 text-[13px] font-medium transition-colors ${
+              className={`group flex items-center rounded-[10px] py-2.5 text-[13px] font-medium transition-colors focus-ring-inset ${
                 collapsed ? 'justify-center px-0' : 'gap-3 px-3'
               } ${
                 active
@@ -229,7 +227,7 @@ function SidebarContent({
               <button
                 type="button"
                 onClick={handleLogout}
-                className="mt-3 flex items-center gap-1.5 rounded-[8px] px-1.5 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                className="mt-3 flex items-center gap-1.5 rounded-[8px] px-1.5 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-ring-inset"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 Log out

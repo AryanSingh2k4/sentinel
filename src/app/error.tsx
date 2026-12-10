@@ -19,7 +19,7 @@ export default function Error({
   return (
     <div className="flex min-h-screen flex-col bg-background px-6 py-8 text-foreground">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between">
-        <Link href="/" className="flex items-center gap-2.5">
+        <Link href="/" className="flex items-center gap-2.5 rounded-[8px] focus-ring">
           <SentinelMark className="h-8 w-auto" />
           <span className="font-serif text-[20px] font-semibold tracking-tight">Sentinel</span>
         </Link>
@@ -48,14 +48,14 @@ export default function Error({
           <div className="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
             <button
               onClick={reset}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primary px-5 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primary px-5 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-ring"
             >
               <RefreshCw className="h-4 w-4" />
               Try again
             </button>
             <Link
               href="/"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-border bg-card px-5 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-border bg-card px-5 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary focus-ring"
             >
               <ArrowLeft className="h-4 w-4" />
               Back to dashboard

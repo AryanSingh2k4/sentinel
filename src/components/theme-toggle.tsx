@@ -41,7 +41,7 @@ export function ThemeToggle() {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="h-8 w-8 rounded-full bg-card hover:bg-muted border border-border flex items-center justify-center transition-colors focus:outline-none cursor-pointer"
+        className="h-8 w-8 rounded-full bg-card hover:bg-muted border border-border flex items-center justify-center transition-colors focus-ring cursor-pointer"
         aria-label="Toggle theme"
         title={`Current theme: ${theme} (Click to change)`}
       >
@@ -56,7 +56,7 @@ export function ThemeToggle() {
               setTheme('light');
               setOpen(false);
             }}
-            className={`w-full text-left px-3 py-1.5 text-[13px] flex items-center justify-between transition-colors ${
+            className={`w-full text-left px-3 py-1.5 text-[13px] flex items-center justify-between transition-colors focus-ring-inset ${
               theme === 'light'
                 ? 'text-foreground font-medium bg-secondary'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted'
@@ -75,7 +75,7 @@ export function ThemeToggle() {
               setTheme('dark');
               setOpen(false);
             }}
-            className={`w-full text-left px-3 py-1.5 text-[13px] flex items-center justify-between transition-colors ${
+            className={`w-full text-left px-3 py-1.5 text-[13px] flex items-center justify-between transition-colors focus-ring-inset ${
               theme === 'dark'
                 ? 'text-foreground font-medium bg-secondary'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted'
@@ -94,7 +94,7 @@ export function ThemeToggle() {
               setTheme('system');
               setOpen(false);
             }}
-            className={`w-full text-left px-3 py-1.5 text-[13px] flex items-center justify-between transition-colors ${
+            className={`w-full text-left px-3 py-1.5 text-[13px] flex items-center justify-between transition-colors focus-ring-inset ${
               theme === 'system'
                 ? 'text-foreground font-medium bg-secondary'
                 : 'text-muted-foreground hover:text-foreground hover:bg-muted'
@@ -130,7 +130,7 @@ export function ThemeSegmentedControl() {
         type="button"
         onClick={() => setTheme('light')}
         title="Light Mode"
-        className={`p-1 rounded-full transition-all cursor-pointer ${
+        className={`p-1 rounded-full transition-all cursor-pointer focus-ring ${
           theme === 'light'
             ? 'bg-card text-foreground shadow-xs'
             : 'text-muted-foreground hover:text-foreground'
@@ -143,7 +143,7 @@ export function ThemeSegmentedControl() {
         type="button"
         onClick={() => setTheme('dark')}
         title="Dark Mode"
-        className={`p-1 rounded-full transition-all cursor-pointer ${
+        className={`p-1 rounded-full transition-all cursor-pointer focus-ring ${
           theme === 'dark'
             ? 'bg-card text-foreground shadow-xs'
             : 'text-muted-foreground hover:text-foreground'
@@ -156,7 +156,7 @@ export function ThemeSegmentedControl() {
         type="button"
         onClick={() => setTheme('system')}
         title="System Preference"
-        className={`p-1 rounded-full transition-all cursor-pointer ${
+        className={`p-1 rounded-full transition-all cursor-pointer focus-ring ${
           theme === 'system'
             ? 'bg-card text-foreground shadow-xs'
             : 'text-muted-foreground hover:text-foreground'
