@@ -4,6 +4,8 @@ import fs from 'fs';
 import { BaseAgent, supabaseAdmin } from './base';
 import { runTruffleHogGit, TruffleHogResult } from '../tools/trufflehog';
 import { cloneRepository, runSASTScan, SASTFinding } from '../tools/sast';
+import { parseGitTarget } from '../utils/target-resolver';
+import { hasExplicitScheme, validateTargetUrl } from '../security/url-validator';
 
 export class SecretAgent extends BaseAgent {
   async execute(): Promise<{ success: boolean; nextStep?: string; error?: string }> {
@@ -11,14 +13,21 @@ export class SecretAgent extends BaseAgent {
       await this.logEvent('GIT_AUDIT_STARTED', { target: this.context.target });
       await supabaseAdmin.from('scans').update({ status: 'SECRETS' }).eq('id', this.context.scanId);
 
-      let targetUrl = this.context.target.trim();
-      if (!targetUrl.startsWith('http') && !targetUrl.startsWith('git@')) {
-        if (/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(targetUrl)) {
-          targetUrl = `https://github.com/${targetUrl}`;
-        } else {
-          targetUrl = `https://${targetUrl}`;
-        }
+      const rawTarget = this.context.target.trim();
+      const gitInfo = parseGitTarget(rawTarget);
+      let candidateUrl: string;
+      if (hasExplicitScheme(rawTarget)) {
+        candidateUrl = rawTarget;
+      } else if (gitInfo.isGit) {
+        candidateUrl = gitInfo.httpUrl;
+      } else if (/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(rawTarget)) {
+        candidateUrl = `https://github.com/${rawTarget}`;
+      } else {
+        candidateUrl = `https://${rawTarget}`;
       }
+
+      const validatedRepo = await validateTargetUrl(candidateUrl, { httpsOnly: true });
+      const targetUrl = validatedRepo.normalizedUrl;
 
       const tempDir = path.join(os.tmpdir(), `sentinel-audit-${this.context.scanId}`);
 

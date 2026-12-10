@@ -1,6 +1,12 @@
 import { BaseAgent, supabaseAdmin } from './base';
 import { runNuclei, NucleiResult } from '../tools/nuclei';
 import { runTruffleHogFilesystem, TruffleHogResult } from '../tools/trufflehog';
+import {
+  safeFetch,
+  validateTargetUrl,
+  validateTargetUrls,
+  UrlValidationError,
+} from '../security/url-validator';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
@@ -35,9 +41,31 @@ export class AttackAgent extends BaseAgent {
         .select('url')
         .eq('scan_id', this.context.scanId);
 
-      const urlList = (urls && urls.length > 0)
+      const rawUrlList = (urls && urls.length > 0)
         ? Array.from(new Set(urls.map(u => u.url)))
         : [this.context.target];
+
+      // Validate all target URLs before issuing any outbound requests or spawning Nuclei
+      const { valid: validatedUrls, rejected: rejectedUrls } = await validateTargetUrls(
+        rawUrlList,
+        { defaultProtocol: 'http:' }
+      );
+
+      for (const item of rejectedUrls) {
+        await this.logEvent('URL_BLOCKED', {
+          source: 'attack_target',
+          url: item.url,
+          reason: item.reason,
+        });
+      }
+
+      const urlList = validatedUrls.map(v => v.normalizedUrl);
+      if (urlList.length === 0) {
+        throw new UrlValidationError(
+          'DISALLOWED_IP',
+          'All attack target URLs were rejected by URL/IP validation.'
+        );
+      }
 
       // 2. Client-Side Frontend Asset & JavaScript Secret Audit
       await this.auditFrontendSecrets(urlList);
@@ -100,12 +128,23 @@ export class AttackAgent extends BaseAgent {
       await fs.promises.mkdir(tempDir, { recursive: true });
 
       // Identify candidates for frontend inspection: JS files, HTML, and base URLs
-      const targetBase = this.context.target.startsWith('http')
-        ? this.context.target
-        : `http://${this.context.target}`;
-
       const candidateUrls = new Set<string>();
-      candidateUrls.add(targetBase);
+      let validatedTargetBase: string | null = null;
+
+      try {
+        const validated = await validateTargetUrl(this.context.target, {
+          defaultProtocol: 'http:',
+        });
+        validatedTargetBase = validated.normalizedUrl;
+        candidateUrls.add(validatedTargetBase);
+      } catch (err: unknown) {
+        const reason = err instanceof UrlValidationError ? err.publicMessage : 'Disallowed target URL';
+        await this.logEvent('URL_BLOCKED', {
+          source: 'frontend_seed',
+          url: this.context.target,
+          reason,
+        });
+      }
 
       for (const u of discoveredUrls) {
         if (!u || typeof u !== 'string') continue;
@@ -122,28 +161,57 @@ export class AttackAgent extends BaseAgent {
           lower.includes('/_next/static/') ||
           lower.includes('/assets/')
         ) {
-          candidateUrls.add(u);
+          try {
+            const validated = await validateTargetUrl(u);
+            candidateUrls.add(validated.normalizedUrl);
+          } catch (err: unknown) {
+            const reason = err instanceof UrlValidationError ? err.publicMessage : 'Disallowed target URL';
+            await this.logEvent('URL_BLOCKED', {
+              source: 'discovered_asset',
+              url: u,
+              reason,
+            });
+          }
         }
       }
 
       // Also inspect the root/seed page HTML to extract any additional <script src="..."> tags
-      try {
-        const rootRes = await fetch(targetBase, { signal: AbortSignal.timeout(5000) });
-        if (rootRes.ok) {
-          const html = await rootRes.text();
-          const scriptSrcRegex = /<script[^>]+src=["']([^"']+)["']/gi;
-          let match;
-          while ((match = scriptSrcRegex.exec(html)) !== null) {
-            try {
-              const absoluteScriptUrl = new URL(match[1], targetBase).toString();
-              candidateUrls.add(absoluteScriptUrl);
-            } catch {
-              // Ignore malformed script URL
+      if (validatedTargetBase) {
+        try {
+          const rootRes = await safeFetch(validatedTargetBase, { signal: AbortSignal.timeout(5000) });
+          if (rootRes.ok) {
+            const html = await rootRes.text();
+            const scriptSrcRegex = /<script[^>]+src=["']([^"']+)["']/gi;
+            let match;
+            while ((match = scriptSrcRegex.exec(html)) !== null) {
+              try {
+                const absoluteScriptUrl = new URL(match[1], validatedTargetBase).toString();
+                try {
+                  const validatedScript = await validateTargetUrl(absoluteScriptUrl);
+                  candidateUrls.add(validatedScript.normalizedUrl);
+                } catch (err: unknown) {
+                  const reason = err instanceof UrlValidationError ? err.publicMessage : 'Disallowed target URL';
+                  await this.logEvent('URL_BLOCKED', {
+                    source: 'script_src',
+                    url: absoluteScriptUrl,
+                    reason,
+                  });
+                }
+              } catch {
+                // Ignore malformed script URL
+              }
             }
           }
+        } catch (err: unknown) {
+          if (err instanceof UrlValidationError) {
+            await this.logEvent('URL_BLOCKED', {
+              source: 'frontend_seed_fetch',
+              url: validatedTargetBase,
+              reason: err.publicMessage,
+            });
+          }
+          // Root page fetch fallback
         }
-      } catch {
-        // Root page fetch fallback
       }
 
       const assetList = Array.from(candidateUrls).slice(0, 50); // limit to top 50 assets
@@ -153,7 +221,7 @@ export class AttackAgent extends BaseAgent {
       let assetIndex = 0;
       for (const assetUrl of assetList) {
         try {
-          const res = await fetch(assetUrl, { signal: AbortSignal.timeout(5000) });
+          const res = await safeFetch(assetUrl, { signal: AbortSignal.timeout(5000) });
           if (!res.ok) continue;
 
           const content = await res.text();
@@ -169,7 +237,14 @@ export class AttackAgent extends BaseAgent {
           assetUrlMap.set(localPath, assetUrl);
           downloadedAssets.push({ localPath, url: assetUrl, content });
           assetIndex++;
-        } catch {
+        } catch (err: unknown) {
+          if (err instanceof UrlValidationError) {
+            await this.logEvent('URL_BLOCKED', {
+              source: 'frontend_asset_fetch',
+              url: assetUrl,
+              reason: err.publicMessage,
+            });
+          }
           // Ignore individual asset fetch failures
         }
       }

@@ -2,6 +2,8 @@ import { spawn } from 'child_process';
 import readline from 'readline';
 import path from 'path';
 import { getBinaryPath } from './binaryPath';
+import { hasExplicitScheme, validateTargetUrl } from '../security/url-validator';
+import { parseGitTarget } from '../utils/target-resolver';
 
 export interface TruffleHogResult {
   detectorName: string;
@@ -23,22 +25,36 @@ export async function runTruffleHogGit(
   repoUrl: string,
   onResult: (result: TruffleHogResult) => Promise<void> | void
 ): Promise<void> {
+  const raw = repoUrl.trim();
+  const gitInfo = parseGitTarget(raw);
+
+  let candidateUrl: string;
+  if (hasExplicitScheme(raw)) {
+    candidateUrl = raw;
+  } else if (gitInfo.isGit) {
+    candidateUrl = gitInfo.httpUrl;
+  } else if (/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(raw)) {
+    candidateUrl = `https://github.com/${raw}`;
+  } else {
+    candidateUrl = `https://${raw}`;
+  }
+
+  const validated = await validateTargetUrl(candidateUrl, { httpsOnly: true });
+  const normalizedUrl = validated.normalizedUrl;
+
   return new Promise((resolve, reject) => {
     const trufflehogPath = getBinaryPath('trufflehog');
-
-    let normalizedUrl = repoUrl.trim();
-    if (!normalizedUrl.startsWith('http://') && !normalizedUrl.startsWith('https://') && !normalizedUrl.startsWith('git@')) {
-      if (/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(normalizedUrl)) {
-        normalizedUrl = `https://github.com/${normalizedUrl}`;
-      } else {
-        normalizedUrl = `https://${normalizedUrl}`;
-      }
-    }
 
     const trufflehog = spawn(
       trufflehogPath,
       ['git', normalizedUrl, '--json', '--no-update', '--max-depth=50', '--force-skip-binaries'],
-      { stdio: ['ignore', 'pipe', 'pipe'] }
+      {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        env: {
+          ...process.env,
+          GIT_ALLOW_PROTOCOL: 'https',
+        },
+      }
     );
 
     const rl = readline.createInterface({
