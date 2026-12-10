@@ -3,26 +3,31 @@
 import * as React from 'react';
 import { useTheme } from 'next-themes';
 import { Sun, Moon, Laptop, Check } from 'lucide-react';
+import {
+  Menu,
+  MenuContent,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuRadioItemIndicator,
+  MenuTrigger,
+} from '@/components/ui/menu';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+
+const emptySubscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
+
+function useIsMounted() {
+  return React.useSyncExternalStore(
+    emptySubscribe,
+    getClientSnapshot,
+    getServerSnapshot
+  );
+}
 
 export function ThemeToggle() {
   const { theme, setTheme, resolvedTheme } = useTheme();
-  const [mounted, setMounted] = React.useState(false);
-  const [open, setOpen] = React.useState(false);
-  const dropdownRef = React.useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  React.useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  const mounted = useIsMounted();
 
   if (!mounted) {
     return (
@@ -30,140 +35,108 @@ export function ThemeToggle() {
     );
   }
 
-  const currentIcon = resolvedTheme === 'dark' ? (
-    <Moon className="h-3.5 w-3.5 text-foreground" />
-  ) : (
-    <Sun className="h-3.5 w-3.5 text-foreground" />
-  );
+  const currentIcon =
+    resolvedTheme === 'dark' ? (
+      <Moon className="h-3.5 w-3.5 text-foreground" aria-hidden="true" />
+    ) : (
+      <Sun className="h-3.5 w-3.5 text-foreground" aria-hidden="true" />
+    );
 
   return (
-    <div className="relative" ref={dropdownRef}>
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        className="h-8 w-8 rounded-full bg-card hover:bg-muted border border-border flex items-center justify-center transition-colors focus:outline-none cursor-pointer"
+    <Menu>
+      <MenuTrigger
+        className="h-8 w-8 rounded-full bg-card hover:bg-muted border border-border flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 cursor-pointer"
         aria-label="Toggle theme"
         title={`Current theme: ${theme} (Click to change)`}
       >
         {currentIcon}
-      </button>
+      </MenuTrigger>
 
-      {open && (
-        <div className="absolute right-0 mt-2 w-36 bg-popover border border-border rounded-[12px] shadow-lg py-1 z-50 animate-in fade-in zoom-in-95 duration-100">
-          <button
-            type="button"
-            onClick={() => {
-              setTheme('light');
-              setOpen(false);
-            }}
-            className={`w-full text-left px-3 py-1.5 text-[13px] flex items-center justify-between transition-colors ${
-              theme === 'light'
-                ? 'text-foreground font-medium bg-secondary'
-                : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-            }`}
-          >
+      <MenuContent className="w-36">
+        <MenuRadioGroup
+          value={theme ?? 'system'}
+          onValueChange={(nextTheme) => setTheme(nextTheme)}
+        >
+          <MenuRadioItem value="light" closeOnClick>
             <div className="flex items-center gap-2">
-              <Sun className="h-3.5 w-3.5" />
+              <Sun className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Light</span>
             </div>
-            {theme === 'light' && <Check className="h-3.5 w-3.5 text-primary" />}
-          </button>
+            <MenuRadioItemIndicator>
+              <Check className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+            </MenuRadioItemIndicator>
+          </MenuRadioItem>
 
-          <button
-            type="button"
-            onClick={() => {
-              setTheme('dark');
-              setOpen(false);
-            }}
-            className={`w-full text-left px-3 py-1.5 text-[13px] flex items-center justify-between transition-colors ${
-              theme === 'dark'
-                ? 'text-foreground font-medium bg-secondary'
-                : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-            }`}
-          >
+          <MenuRadioItem value="dark" closeOnClick>
             <div className="flex items-center gap-2">
-              <Moon className="h-3.5 w-3.5" />
+              <Moon className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Dark</span>
             </div>
-            {theme === 'dark' && <Check className="h-3.5 w-3.5 text-primary" />}
-          </button>
+            <MenuRadioItemIndicator>
+              <Check className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+            </MenuRadioItemIndicator>
+          </MenuRadioItem>
 
-          <button
-            type="button"
-            onClick={() => {
-              setTheme('system');
-              setOpen(false);
-            }}
-            className={`w-full text-left px-3 py-1.5 text-[13px] flex items-center justify-between transition-colors ${
-              theme === 'system'
-                ? 'text-foreground font-medium bg-secondary'
-                : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-            }`}
-          >
+          <MenuRadioItem value="system" closeOnClick>
             <div className="flex items-center gap-2">
-              <Laptop className="h-3.5 w-3.5" />
+              <Laptop className="h-3.5 w-3.5" aria-hidden="true" />
               <span>System</span>
             </div>
-            {theme === 'system' && <Check className="h-3.5 w-3.5 text-primary" />}
-          </button>
-        </div>
-      )}
-    </div>
+            <MenuRadioItemIndicator>
+              <Check className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+            </MenuRadioItemIndicator>
+          </MenuRadioItem>
+        </MenuRadioGroup>
+      </MenuContent>
+    </Menu>
   );
 }
 
 export function ThemeSegmentedControl() {
   const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = React.useState(false);
-
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useIsMounted();
 
   if (!mounted) {
     return <div className="h-7 w-24 rounded-full bg-secondary border border-border" />;
   }
 
   return (
-    <div className="flex items-center p-0.5 bg-secondary border border-border rounded-full">
-      <button
-        type="button"
-        onClick={() => setTheme('light')}
+    <ToggleGroup
+      aria-label="Theme preference"
+      value={theme ? [theme] : []}
+      onValueChange={(nextValue) => {
+        if (nextValue.length > 0) {
+          setTheme(nextValue[0]);
+        }
+      }}
+      className="flex items-center p-0.5 bg-secondary border border-border rounded-full"
+    >
+      <ToggleGroupItem
+        value="light"
+        aria-label="Light mode"
         title="Light Mode"
-        className={`p-1 rounded-full transition-all cursor-pointer ${
-          theme === 'light'
-            ? 'bg-card text-foreground shadow-xs'
-            : 'text-muted-foreground hover:text-foreground'
-        }`}
+        className="p-1 rounded-full transition-all cursor-pointer text-muted-foreground hover:text-foreground data-[pressed]:bg-card data-[pressed]:text-foreground data-[pressed]:shadow-xs"
       >
-        <Sun className="h-3.5 w-3.5" />
-      </button>
+        <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+      </ToggleGroupItem>
 
-      <button
-        type="button"
-        onClick={() => setTheme('dark')}
+      <ToggleGroupItem
+        value="dark"
+        aria-label="Dark mode"
         title="Dark Mode"
-        className={`p-1 rounded-full transition-all cursor-pointer ${
-          theme === 'dark'
-            ? 'bg-card text-foreground shadow-xs'
-            : 'text-muted-foreground hover:text-foreground'
-        }`}
+        className="p-1 rounded-full transition-all cursor-pointer text-muted-foreground hover:text-foreground data-[pressed]:bg-card data-[pressed]:text-foreground data-[pressed]:shadow-xs"
       >
-        <Moon className="h-3.5 w-3.5" />
-      </button>
+        <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+      </ToggleGroupItem>
 
-      <button
-        type="button"
-        onClick={() => setTheme('system')}
+      <ToggleGroupItem
+        value="system"
+        aria-label="System preference"
         title="System Preference"
-        className={`p-1 rounded-full transition-all cursor-pointer ${
-          theme === 'system'
-            ? 'bg-card text-foreground shadow-xs'
-            : 'text-muted-foreground hover:text-foreground'
-        }`}
+        className="p-1 rounded-full transition-all cursor-pointer text-muted-foreground hover:text-foreground data-[pressed]:bg-card data-[pressed]:text-foreground data-[pressed]:shadow-xs"
       >
-        <Laptop className="h-3.5 w-3.5" />
-      </button>
-    </div>
+        <Laptop className="h-3.5 w-3.5" aria-hidden="true" />
+      </ToggleGroupItem>
+    </ToggleGroup>
   );
 }
