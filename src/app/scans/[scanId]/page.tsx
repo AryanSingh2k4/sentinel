@@ -43,6 +43,15 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { formatTargetDisplay } from '@/lib/utils/target-resolver';
 import { useToast } from '@/components/Toast';
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogDescription,
+  AlertDialogPopup,
+  AlertDialogPortal,
+  AlertDialogTitle,
+  AlertDialogViewport,
+} from '@/components/ui/alert-dialog';
 
 // Types
 interface ScanMeta {
@@ -138,6 +147,8 @@ export default function ScanConsolePage() {
   const [cancelling, setCancelling] = useState(false);
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const continueScanButtonRef = useRef<HTMLButtonElement>(null);
+  const cancelTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   // User state for header
   const [userEmail, setUserEmail] = useState<string | null>(null);
@@ -997,7 +1008,9 @@ export default function ScanConsolePage() {
 
               {isRunning && (
                 <button
-                  onClick={() => {
+                  type="button"
+                  onClick={(event) => {
+                    cancelTriggerRef.current = event.currentTarget;
                     setCancelError(null);
                     setCancelModalOpen(true);
                   }}
@@ -1696,7 +1709,9 @@ export default function ScanConsolePage() {
           <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
             {isRunning && (
               <button
-                onClick={() => {
+                type="button"
+                onClick={(event) => {
+                  cancelTriggerRef.current = event.currentTarget;
                   setCancelError(null);
                   setCancelModalOpen(true);
                 }}
@@ -1731,63 +1746,82 @@ export default function ScanConsolePage() {
       </div>
 
       {/* 6. CANCEL CONFIRMATION MODAL */}
-      {cancelModalOpen && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-card border border-border rounded-2xl p-6 shadow-none">
-            <div className="flex items-start gap-3 mb-4">
-              <div className="h-10 w-10 rounded-xl bg-destructive/10 border border-destructive/20 flex items-center justify-center shrink-0">
-                <AlertTriangle className="h-5 w-5 text-destructive" />
+      <AlertDialog
+        open={cancelModalOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && cancelling) return;
+          setCancelModalOpen(nextOpen);
+          if (!nextOpen) {
+            setCancelError(null);
+          }
+        }}
+      >
+        <AlertDialogPortal>
+          <AlertDialogBackdrop className="fixed inset-0 z-50 bg-black/40" />
+          <AlertDialogViewport className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <AlertDialogPopup
+              initialFocus={continueScanButtonRef}
+              finalFocus={cancelTriggerRef}
+              className="w-full max-w-md bg-card border border-border rounded-2xl p-6 shadow-none"
+            >
+              <div className="flex items-start gap-3 mb-4">
+                <div className="h-10 w-10 rounded-xl bg-destructive/10 border border-destructive/20 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="h-5 w-5 text-destructive" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
+                    Session Control
+                  </p>
+                  <AlertDialogTitle className="text-[16px] font-sans font-medium text-foreground leading-snug mt-0.5">
+                    Confirm Scan Cancellation
+                  </AlertDialogTitle>
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-muted-foreground">
-                  Session Control
-                </p>
-                <h3 className="text-[16px] font-sans font-medium text-foreground leading-snug mt-0.5">
-                  Confirm Scan Cancellation
-                </h3>
+              <AlertDialogDescription className="text-[13px] text-muted-foreground leading-relaxed mb-6">
+                Are you sure you want to stop the autonomous agents for{' '}
+                <span className="text-foreground font-mono font-medium">{formatTargetDisplay(scan.target)}</span>? This
+                will immediately halt crawler subtasks, tool executions, and LLM validation.
+              </AlertDialogDescription>
+              {cancelError && (
+                <div className="mb-4 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-[12px] flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                  <span>{cancelError}</span>
+                </div>
+              )}
+              <div className="flex items-center justify-end gap-2.5">
+                <button
+                  ref={continueScanButtonRef}
+                  type="button"
+                  onClick={() => {
+                    setCancelModalOpen(false);
+                    setCancelError(null);
+                  }}
+                  disabled={cancelling}
+                  className="h-9 px-4 bg-card hover:bg-secondary text-foreground text-[12px] font-medium rounded-full border border-border transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  Continue Scan
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCancelScan}
+                  disabled={cancelling}
+                  className="h-9 px-4 bg-card hover:bg-destructive/10 text-destructive text-[12px] font-medium rounded-full border border-destructive/40 transition-colors inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  {cancelling ? (
+                    <>
+                      <Activity className="h-4 w-4 animate-spin" /> Stopping Agents...
+                    </>
+                  ) : (
+                    <>
+                      <StopCircle className="h-4 w-4" /> Halt Scan
+                    </>
+                  )}
+                </button>
               </div>
-            </div>
-            <p className="text-[13px] text-muted-foreground leading-relaxed mb-6">
-              Are you sure you want to stop the autonomous agents for{' '}
-              <span className="text-foreground font-mono font-medium">{formatTargetDisplay(scan.target)}</span>? This
-              will immediately halt crawler subtasks, tool executions, and LLM validation.
-            </p>
-            {cancelError && (
-              <div className="mb-4 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-[12px] flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 shrink-0" />
-                <span>{cancelError}</span>
-              </div>
-            )}
-            <div className="flex items-center justify-end gap-2.5">
-              <button
-                onClick={() => {
-                  setCancelModalOpen(false);
-                  setCancelError(null);
-                }}
-                disabled={cancelling}
-                className="h-9 px-4 bg-card hover:bg-secondary text-foreground text-[12px] font-medium rounded-full border border-border transition-colors cursor-pointer"
-              >
-                Continue Scan
-              </button>
-              <button
-                onClick={handleCancelScan}
-                disabled={cancelling}
-                className="h-9 px-4 bg-card hover:bg-destructive/10 text-destructive text-[12px] font-medium rounded-full border border-destructive/40 transition-colors inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                {cancelling ? (
-                  <>
-                    <Activity className="h-4 w-4 animate-spin" /> Stopping Agents...
-                  </>
-                ) : (
-                  <>
-                    <StopCircle className="h-4 w-4" /> Halt Scan
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+            </AlertDialogPopup>
+          </AlertDialogViewport>
+        </AlertDialogPortal>
+      </AlertDialog>
     </div>
   );
 }
