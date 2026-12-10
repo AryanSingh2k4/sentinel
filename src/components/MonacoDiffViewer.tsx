@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useTheme } from 'next-themes';
 import { Check, Copy, ExternalLink, GitBranch, GitPullRequest, ShieldCheck, Columns, AlignJustify } from 'lucide-react';
@@ -11,7 +11,11 @@ const DiffEditor = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-[340px] flex items-center justify-center bg-secondary/30 text-muted-foreground font-mono text-[13px] border border-border rounded-[8px]">
+      <div
+        role="status"
+        aria-live="polite"
+        className="h-[340px] flex items-center justify-center bg-secondary/30 text-muted-foreground font-mono text-[13px] border border-border rounded-[8px]"
+      >
         Loading Monaco Diff Editor...
       </div>
     ),
@@ -44,13 +48,25 @@ export function MonacoDiffViewer({ patch }: MonacoDiffViewerProps) {
   const { resolvedTheme } = useTheme();
   const [copiedDiff, setCopiedDiff] = useState(false);
   const [inlineView, setInlineView] = useState(false);
+  const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const isDark = resolvedTheme === 'dark';
+
+  useEffect(() => {
+    return () => {
+      if (copyTimeoutRef.current) {
+        clearTimeout(copyTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const handleCopyDiff = () => {
     navigator.clipboard.writeText(patch.unifiedDiff);
     setCopiedDiff(true);
-    setTimeout(() => setCopiedDiff(false), 2000);
+    if (copyTimeoutRef.current) {
+      clearTimeout(copyTimeoutRef.current);
+    }
+    copyTimeoutRef.current = setTimeout(() => setCopiedDiff(false), 2000);
   };
 
   // Determine file language for Monaco
@@ -64,7 +80,11 @@ export function MonacoDiffViewer({ patch }: MonacoDiffViewerProps) {
   };
 
   return (
-    <div className="border border-border rounded-[8px] bg-card overflow-hidden my-4 shadow-none">
+    <div
+      role="region"
+      aria-label={`Code diff for ${patch.fileLocation}`}
+      className="border border-border rounded-[8px] bg-card overflow-hidden my-4 shadow-none"
+    >
       {/* Top Header Bar */}
       <div className="p-4 bg-secondary/60 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-1">
@@ -79,7 +99,7 @@ export function MonacoDiffViewer({ patch }: MonacoDiffViewerProps) {
             )}
             {patch.sandboxPassed && (
               <span className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-medium">
-                <ShieldCheck className="h-3 w-3" />
+                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                 Sandbox: tsc --noEmit Passed
               </span>
             )}
@@ -97,30 +117,40 @@ export function MonacoDiffViewer({ patch }: MonacoDiffViewerProps) {
         {/* Action Controls */}
         <div className="flex items-center gap-2 shrink-0">
           <button
+            type="button"
+            aria-pressed={inlineView}
             onClick={() => setInlineView(!inlineView)}
             title={inlineView ? 'Switch to side-by-side diff' : 'Switch to unified inline diff'}
             className="px-2.5 py-1 text-[12px] font-mono bg-card hover:bg-secondary border border-border text-muted-foreground hover:text-foreground rounded-[6px] transition-colors flex items-center gap-1.5 cursor-pointer"
           >
-            {inlineView ? <Columns className="h-3.5 w-3.5" /> : <AlignJustify className="h-3.5 w-3.5" />}
+            {inlineView ? (
+              <Columns className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <AlignJustify className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
             <span>{inlineView ? 'Side-by-Side' : 'Inline'}</span>
           </button>
 
           <button
+            type="button"
             onClick={handleCopyDiff}
             className="px-2.5 py-1 text-[12px] font-mono bg-card hover:bg-secondary border border-border text-muted-foreground hover:text-foreground rounded-[6px] transition-colors flex items-center gap-1.5 cursor-pointer"
           >
             {copiedDiff ? (
               <>
-                <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                 <span className="text-emerald-600 dark:text-emerald-400">Copied</span>
               </>
             ) : (
               <>
-                <Copy className="h-3.5 w-3.5" />
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Copy Diff</span>
               </>
             )}
           </button>
+          <span className="sr-only" role="status" aria-live="polite">
+            {copiedDiff ? 'Diff copied to clipboard' : ''}
+          </span>
 
           {patch.prUrl && (
             <a
@@ -129,9 +159,10 @@ export function MonacoDiffViewer({ patch }: MonacoDiffViewerProps) {
               rel="noopener noreferrer"
               className="px-3 py-1 text-[12px] font-medium bg-primary hover:bg-primary-hover text-primary-foreground rounded-[6px] transition-colors flex items-center gap-1.5 cursor-pointer"
             >
-              <GitPullRequest className="h-3.5 w-3.5" />
+              <GitPullRequest className="h-3.5 w-3.5" aria-hidden="true" />
               <span>View Pull Request</span>
-              <ExternalLink className="h-3 w-3" />
+              <span className="sr-only"> (opens in a new tab)</span>
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </a>
           )}
         </div>
@@ -141,7 +172,7 @@ export function MonacoDiffViewer({ patch }: MonacoDiffViewerProps) {
       {patch.branchName && (
         <div className="px-4 py-2 bg-secondary/30 border-b border-border text-[12px] font-mono text-muted-foreground flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <GitBranch className="h-3.5 w-3.5 text-primary" />
+            <GitBranch className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
             <span>Branch:</span>
             <span className="text-foreground font-medium">{patch.branchName}</span>
           </div>
@@ -150,6 +181,13 @@ export function MonacoDiffViewer({ patch }: MonacoDiffViewerProps) {
           )}
         </div>
       )}
+
+      {/* Keyboard Navigation Hint */}
+      <div className="px-4 py-1.5 bg-secondary/20 text-[11px] font-mono text-muted-foreground">
+        Keyboard navigation: <kbd className="px-1 py-0.5 rounded bg-secondary border border-border text-foreground">Tab</kbd> moves focus out of the editor. Press{' '}
+        <kbd className="px-1 py-0.5 rounded bg-secondary border border-border text-foreground">Ctrl+M</kbd> (or{' '}
+        <kbd className="px-1 py-0.5 rounded bg-secondary border border-border text-foreground">Control+Shift+M</kbd> on macOS) to toggle Tab focus mode.
+      </div>
 
       {/* Monaco Diff Editor Surface */}
       <div className="h-[340px] w-full border-t border-border">
@@ -162,6 +200,9 @@ export function MonacoDiffViewer({ patch }: MonacoDiffViewerProps) {
           options={{
             readOnly: true,
             renderSideBySide: !inlineView,
+            tabFocusMode: true,
+            accessibilitySupport: 'auto',
+            ariaLabel: `Code diff editor for ${patch.fileLocation}`,
             minimap: { enabled: false },
             fontSize: 12,
             lineNumbers: 'on',
