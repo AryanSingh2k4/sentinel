@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import { ThemeProvider } from "@/components/theme-provider";
+import { LiveAnnouncerProvider } from "@/components/LiveAnnouncer";
 import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 
@@ -54,7 +55,9 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <AppShell>{children}</AppShell>
+          <LiveAnnouncerProvider>
+            <AppShell>{children}</AppShell>
+          </LiveAnnouncerProvider>
         </ThemeProvider>
       </body>
     </html>

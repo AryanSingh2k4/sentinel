@@ -248,16 +248,34 @@
   background-size: 24px 24px;
 }
 
+.login-scene-paused,
+.login-scene-paused *,
+.login-scene-paused *::before,
+.login-scene-paused *::after {
+  animation-play-state: paused !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
+  html,
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
+
   .animate-float,
   .animate-float-slow,
   .animate-orbit,
   .animate-draw,
   .animate-pulse-soft,
-  .animate-fade-up {
+  .animate-fade-up,
+  .animate-pulse,
+  .animate-ping,
+  .animate-spin,
+  .animate-in {
     animation: none !important;
   }
 }
