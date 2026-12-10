@@ -38,6 +38,9 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { CustomDropdown } from '@/components/CustomDropdown';
+import { IconButton } from '@/components/IconButton';
+import { ActionLink } from '@/components/ActionLink';
+import { cn } from '@/lib/utils/cn';
 import { formatTargetDisplay } from '@/lib/utils/target-resolver';
 
 interface SecretItem {
@@ -564,15 +567,16 @@ export default function GitHubScannerPage() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search file, commit, key..."
-                    className="h-9 pl-8 pr-8 bg-background border border-border rounded-[8px] text-[12px] text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 w-52 sm:w-64 transition-shadow"
+                    className="h-9 pl-8 pr-9 bg-background border border-border rounded-[8px] text-[12px] text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 w-52 sm:w-64 transition-shadow"
                   />
                   {searchQuery && (
-                    <button
+                    <IconButton
+                      label="Clear search"
                       onClick={() => setSearchQuery('')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-[4px] text-muted-foreground hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-[4px] text-muted-foreground hover:text-foreground"
                     >
                       <X className="h-3 w-3" />
-                    </button>
+                    </IconButton>
                   )}
                 </div>
 
@@ -690,17 +694,23 @@ export default function GitHubScannerPage() {
                                 >
                                   {secret.fileLocation}
                                 </span>
-                                <button
+                                <IconButton
+                                  label={`Copy file path ${secret.fileLocation}`}
                                   onClick={() => handleCopy(secret.fileLocation, `file-${secret.id}`)}
                                   title="Copy file path"
-                                  className="text-muted-foreground hover:text-foreground transition-colors p-1 rounded-[4px] hover:bg-secondary cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                                  className={cn(
+                                    'shrink-0 text-muted-foreground hover:text-foreground transition-all rounded-[4px] hover:bg-secondary',
+                                    copiedKey === `file-${secret.id}`
+                                      ? 'opacity-100'
+                                      : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100'
+                                  )}
                                 >
                                   {copiedKey === `file-${secret.id}` ? (
                                     <Check className="h-3 w-3 text-success" />
                                   ) : (
-                                    <Copy className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                    <Copy className="h-3 w-3" />
                                   )}
-                                </button>
+                                </IconButton>
                               </div>
                             </td>
 
@@ -728,28 +738,35 @@ export default function GitHubScannerPage() {
                             {/* Secret Snippet */}
                             <td className="px-5 py-4 max-w-[200px]">
                               {secret.secretSnippet ? (
-                                <div className="flex items-center gap-1.5 bg-secondary px-2.5 py-1.5 rounded-[6px] border border-border font-mono text-[12px] text-foreground">
-                                  <span className="truncate">
+                                <div className="flex items-center gap-1 bg-secondary px-2 py-1 rounded-[6px] border border-border font-mono text-[12px] text-foreground">
+                                  <span className="min-w-0 flex-1 truncate">
                                     {isRevealed ? secret.secretSnippet : '••••••••••••••••••••'}
                                   </span>
-                                  <button
+                                  <IconButton
+                                    label={
+                                      isRevealed
+                                        ? `Hide secret for ${secret.detector}`
+                                        : `Reveal secret for ${secret.detector}`
+                                    }
+                                    aria-pressed={Boolean(isRevealed)}
                                     onClick={() => toggleReveal(secret.id)}
                                     title={isRevealed ? 'Hide secret' : 'Reveal redacted preview'}
-                                    className="text-muted-foreground hover:text-foreground p-0.5 rounded-[4px] hover:bg-card transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                                    className="shrink-0 text-muted-foreground hover:text-foreground rounded-[4px] hover:bg-card transition-colors"
                                   >
                                     {isRevealed ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-                                  </button>
-                                  <button
+                                  </IconButton>
+                                  <IconButton
+                                    label={`Copy secret snippet for ${secret.detector}`}
                                     onClick={() => handleCopy(secret.secretSnippet || '', `snippet-${secret.id}`)}
                                     title="Copy snippet"
-                                    className="text-muted-foreground hover:text-foreground p-0.5 rounded-[4px] hover:bg-card transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                                    className="shrink-0 text-muted-foreground hover:text-foreground rounded-[4px] hover:bg-card transition-colors"
                                   >
                                     {copiedKey === `snippet-${secret.id}` ? (
                                       <Check className="h-3 w-3 text-success" />
                                     ) : (
                                       <Copy className="h-3 w-3" />
                                     )}
-                                  </button>
+                                  </IconButton>
                                 </div>
                               ) : (
                                 <span className="text-muted-foreground font-mono text-[12px]">Redacted by detector</span>
@@ -786,13 +803,14 @@ export default function GitHubScannerPage() {
                                   Inspect
                                 </button>
                                 {secret.scanId && (
-                                  <Link
+                                  <ActionLink
                                     href={`/reports/${secret.scanId}`}
+                                    label={`View Audit Report for ${formatTargetDisplay(secret.repoTarget, { shortGit: true })}`}
                                     title="View Audit Report"
-                                    className="inline-flex items-center justify-center h-8 w-8 rounded-[8px] text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                                    className="h-8 w-8 rounded-[8px] text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
                                   >
                                     <ExternalLink className="h-3.5 w-3.5" />
-                                  </Link>
+                                  </ActionLink>
                                 )}
                               </div>
                             </td>
@@ -851,17 +869,18 @@ export default function GitHubScannerPage() {
                             <td className="px-5 py-4 font-mono text-[12px] text-muted-foreground whitespace-nowrap">
                               <div className="flex items-center gap-1.5">
                                 <span>{scan.id.substring(0, 8)}...</span>
-                                <button
+                                <IconButton
+                                  label={`Copy Scan ID ${scan.id}`}
                                   onClick={() => handleCopy(scan.id, `scan-${scan.id}`)}
                                   title="Copy Scan ID"
-                                  className="text-muted-foreground hover:text-foreground p-0.5 rounded-[4px] hover:bg-secondary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                                  className="text-muted-foreground hover:text-foreground rounded-[4px] hover:bg-secondary transition-colors"
                                 >
                                   {copiedKey === `scan-${scan.id}` ? (
                                     <Check className="h-3 w-3 text-success" />
                                   ) : (
                                     <Copy className="h-3 w-3" />
                                   )}
-                                </button>
+                                </IconButton>
                               </div>
                             </td>
 
@@ -925,21 +944,23 @@ export default function GitHubScannerPage() {
                             {/* Actions */}
                             <td className="px-5 py-4 text-right whitespace-nowrap">
                               {isActive ? (
-                                <Link
+                                <ActionLink
                                   href={`/scans/${scan.id}`}
-                                  className="inline-flex items-center h-8 gap-1.5 px-3 bg-primary hover:bg-primary-hover text-primary-foreground rounded-[8px] text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                                  context={`for ${formatTargetDisplay(scan.target, { shortGit: true })} (scan ${scan.id.substring(0, 8)})`}
+                                  className="h-8 gap-1.5 px-3 bg-primary hover:bg-primary-hover text-primary-foreground rounded-[8px] text-[12px] font-medium transition-colors focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                                 >
                                   <Terminal className="h-3 w-3" />
                                   <span>Live Console</span>
-                                </Link>
+                                </ActionLink>
                               ) : (
-                                <Link
+                                <ActionLink
                                   href={`/reports/${scan.id}`}
-                                  className="inline-flex items-center h-8 gap-1.5 px-3 bg-card hover:bg-accent text-foreground border border-border hover:border-foreground/20 rounded-[8px] text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                                  context={`for ${formatTargetDisplay(scan.target, { shortGit: true })} (scan ${scan.id.substring(0, 8)})`}
+                                  className="h-8 gap-1.5 px-3 bg-card hover:bg-accent text-foreground border border-border hover:border-foreground/20 rounded-[8px] text-[12px] font-medium transition-colors"
                                 >
                                   <FileText className="h-3 w-3 text-muted-foreground" />
                                   <span>Report</span>
-                                </Link>
+                                </ActionLink>
                               )}
                             </td>
                           </tr>
@@ -980,13 +1001,13 @@ export default function GitHubScannerPage() {
                 </div>
               </div>
 
-              <button
+              <IconButton
+                label="Close detail panel"
                 onClick={() => setSelectedSecret(null)}
-                aria-label="Close detail panel"
-                className="inline-flex items-center justify-center h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground rounded-[8px] hover:bg-secondary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                className="h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground rounded-[8px] hover:bg-secondary transition-colors"
               >
                 <X className="h-4 w-4" />
-              </button>
+              </IconButton>
             </div>
 
             {/* Content Body */}
