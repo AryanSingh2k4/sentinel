@@ -45,7 +45,12 @@ export async function runHttpx(urls: string[], onResult: (result: HttpxResult) =
       terminal: false
     });
 
-    rl.on('line', async (line) => {
+    const pendingCallbacks: Promise<void>[] = [];
+    const rlClosed = new Promise<void>((resolveRl) => {
+      rl.on('close', () => resolveRl());
+    });
+
+    rl.on('line', (line) => {
       try {
         if (!line.trim()) return;
         const parsed = JSON.parse(line);
@@ -53,14 +58,18 @@ export async function runHttpx(urls: string[], onResult: (result: HttpxResult) =
         const url = parsed.url;
         if (!url) return;
 
-        await onResult({
-          url,
-          status_code: parsed.status_code,
-          title: parsed.title,
-          webserver: parsed.webserver,
-          tech: parsed.tech,
-          content_length: parsed.content_length
-        });
+        const callbackPromise = Promise.resolve().then(() =>
+          onResult({
+            url,
+            status_code: parsed.status_code,
+            title: parsed.title,
+            webserver: parsed.webserver,
+            tech: parsed.tech,
+            content_length: parsed.content_length
+          })
+        );
+        callbackPromise.catch(() => {});
+        pendingCallbacks.push(callbackPromise);
       } catch (e) {
         // Ignore JSON parse errors for non-conforming lines
       }
@@ -71,6 +80,8 @@ export async function runHttpx(urls: string[], onResult: (result: HttpxResult) =
     });
 
     httpx.on('close', async (code) => {
+      await rlClosed;
+      await Promise.allSettled(pendingCallbacks);
       await fs.unlink(tempFilePath).catch(() => {});
       if (code !== 0 && code !== null) {
         console.warn(`[httpx] Exited with code ${code}`);
@@ -79,6 +90,7 @@ export async function runHttpx(urls: string[], onResult: (result: HttpxResult) =
     });
 
     httpx.on('error', async (err) => {
+      rl.close();
       await fs.unlink(tempFilePath).catch(() => {});
       console.error(`[httpx] Execution failed.`, err);
       reject(err);
