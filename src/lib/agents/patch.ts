@@ -73,23 +73,17 @@ export class PatchAgent extends BaseAgent {
           severity,
           confirmed,
           candidate_finding_id,
-          candidate_findings (
+          candidate_findings!inner (
             id,
             title,
             severity,
             reasoning
           )
         `)
-        .eq('confirmed', true);
+        .eq('confirmed', true)
+        .eq('candidate_findings.scan_id', this.context.scanId);
 
-      // Filter findings belonging to this scan
-      const { data: candidateFindings } = await supabaseAdmin
-        .from('candidate_findings')
-        .select('*')
-        .eq('scan_id', this.context.scanId);
-
-      const candidateIds = new Set((candidateFindings || []).map(c => c.id));
-      const targetFindings = (confirmedFindings || []).filter(f => candidateIds.has(f.candidate_finding_id || ''));
+      const targetFindings = confirmedFindings || [];
 
       if (targetFindings.length === 0) {
         await this.logEvent('PATCH_GENERATION_SKIPPED', { message: 'No confirmed vulnerabilities to patch' });
