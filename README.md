@@ -200,10 +200,16 @@ LLM_MODEL=gpt-4o-mini
 
 # GitHub Token (Required for automated Pull Request dispatch)
 GITHUB_TOKEN=ghp_yourPersonalAccessTokenHere
+
+# Optional: Trusted Redirect Origin (Recommended behind a reverse proxy in production)
+# NEXT_PUBLIC_APP_URL=https://sentinel.example.com
+# ALLOWED_REDIRECT_HOSTS=sentinel.example.com
 ```
 
 > [!TIP]
 > **GitHub Token Permissions**: Generate a Personal Access Token (classic) with `repo` scope to enable automatic branch creation and Pull Request dispatch.
+>
+> **Reverse-Proxy Redirects**: In production behind a reverse proxy, set `NEXT_PUBLIC_APP_URL` to your canonical public HTTPS origin (or `ALLOWED_REDIRECT_HOSTS` to a comma-separated list of trusted hostnames). Unlisted `X-Forwarded-Host` headers are ignored by `/auth/callback`.
 
 ---
 
