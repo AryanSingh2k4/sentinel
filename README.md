@@ -191,7 +191,11 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 
 # Redis Connection (Defaults to local)
+# Using rediss:// enforces strict TLS certificate and hostname validation.
 REDIS_URL=redis://127.0.0.1:6379
+# Optional: custom PEM CA certificate (inline or file path) for private/self-hosted TLS Redis servers
+# REDIS_TLS_CA_CERT="-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----"
+# REDIS_TLS_CA_CERT_PATH=/path/to/redis-ca.pem
 
 # LLM Configuration (OpenAI, Gemini, or Groq)
 OPENAI_API_KEY=your-llm-api-key
