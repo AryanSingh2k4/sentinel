@@ -13,6 +13,7 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { resolveScanTarget } from '@/lib/utils/target-resolver';
+import { ActionLink } from '@/components/ActionLink';
 
 interface ReportListItem {
   id: string;
@@ -173,23 +174,26 @@ export default function ReportsListPage() {
                   </div>
 
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center md:shrink-0">
-                    <a
+                    <ActionLink
+                      external
                       href={`/api/reports/${r.scan_id}?download=json`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-border bg-card px-3.5 text-[12.5px] font-medium text-foreground shadow-xs transition-colors hover:bg-secondary"
+                      context={`for ${domainName} (scan ${r.scan_id?.slice(0, 8) || r.id})`}
+                      className="h-9 gap-1.5 rounded-[10px] border border-border bg-card px-3.5 text-[12.5px] font-medium text-foreground shadow-xs transition-colors hover:bg-secondary"
                     >
                       <Download className="h-3.5 w-3.5 text-muted-foreground" />
                       <span>JSON</span>
-                    </a>
+                    </ActionLink>
                     
-                    <Link
+                    <ActionLink
                       href={`/reports/${r.scan_id}`}
-                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] bg-primary px-4 font-sans text-[12.5px] font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary-hover"
+                      context={`for ${domainName} (scan ${r.scan_id?.slice(0, 8) || r.id})`}
+                      className="h-9 gap-1.5 rounded-[10px] bg-primary px-4 font-sans text-[12.5px] font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary-hover"
                     >
                       <span>View Full Report</span>
                       <ExternalLink className="h-3.5 w-3.5" />
-                    </Link>
+                    </ActionLink>
                   </div>
                 </article>
               );

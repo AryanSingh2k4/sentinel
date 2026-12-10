@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { useTheme } from 'next-themes';
 import { Sun, Moon, Laptop, Check } from 'lucide-react';
+import { IconButton } from '@/components/IconButton';
 
 export function ThemeToggle() {
   const { theme, setTheme, resolvedTheme } = useTheme();
@@ -38,15 +39,14 @@ export function ThemeToggle() {
 
   return (
     <div className="relative" ref={dropdownRef}>
-      <button
-        type="button"
+      <IconButton
+        label="Toggle theme"
         onClick={() => setOpen(!open)}
-        className="h-8 w-8 rounded-full bg-card hover:bg-muted border border-border flex items-center justify-center transition-colors focus:outline-none cursor-pointer"
-        aria-label="Toggle theme"
+        className="h-8 w-8 rounded-full bg-card hover:bg-muted border border-border transition-colors"
         title={`Current theme: ${theme} (Click to change)`}
       >
         {currentIcon}
-      </button>
+      </IconButton>
 
       {open && (
         <div className="absolute right-0 mt-2 w-36 bg-popover border border-border rounded-[12px] shadow-lg py-1 z-50 animate-in fade-in zoom-in-95 duration-100">
@@ -125,45 +125,52 @@ export function ThemeSegmentedControl() {
   }
 
   return (
-    <div className="flex items-center p-0.5 bg-secondary border border-border rounded-full">
-      <button
-        type="button"
+    <div
+      role="group"
+      aria-label="Theme selection"
+      className="flex items-center gap-0.5 p-0.5 bg-secondary border border-border rounded-full"
+    >
+      <IconButton
+        label="Light mode"
+        aria-pressed={theme === 'light'}
         onClick={() => setTheme('light')}
         title="Light Mode"
-        className={`p-1 rounded-full transition-all cursor-pointer ${
+        className={`rounded-full transition-all ${
           theme === 'light'
             ? 'bg-card text-foreground shadow-xs'
             : 'text-muted-foreground hover:text-foreground'
         }`}
       >
         <Sun className="h-3.5 w-3.5" />
-      </button>
+      </IconButton>
 
-      <button
-        type="button"
+      <IconButton
+        label="Dark mode"
+        aria-pressed={theme === 'dark'}
         onClick={() => setTheme('dark')}
         title="Dark Mode"
-        className={`p-1 rounded-full transition-all cursor-pointer ${
+        className={`rounded-full transition-all ${
           theme === 'dark'
             ? 'bg-card text-foreground shadow-xs'
             : 'text-muted-foreground hover:text-foreground'
         }`}
       >
         <Moon className="h-3.5 w-3.5" />
-      </button>
+      </IconButton>
 
-      <button
-        type="button"
+      <IconButton
+        label="System theme"
+        aria-pressed={theme === 'system'}
         onClick={() => setTheme('system')}
         title="System Preference"
-        className={`p-1 rounded-full transition-all cursor-pointer ${
+        className={`rounded-full transition-all ${
           theme === 'system'
             ? 'bg-card text-foreground shadow-xs'
             : 'text-muted-foreground hover:text-foreground'
         }`}
       >
         <Laptop className="h-3.5 w-3.5" />
-      </button>
+      </IconButton>
     </div>
   );
 }

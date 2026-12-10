@@ -43,6 +43,8 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { formatTargetDisplay } from '@/lib/utils/target-resolver';
 import { useToast } from '@/components/Toast';
+import { IconButton } from '@/components/IconButton';
+import { ActionLink } from '@/components/ActionLink';
 
 // Types
 interface ScanMeta {
@@ -903,15 +905,17 @@ export default function ScanConsolePage() {
                   <h1 className="text-[26px] sm:text-[28px] leading-tight font-serif font-medium text-foreground tracking-tight">
                     {formatTargetDisplay(scan.target)}
                   </h1>
-                  <a
+                  <ActionLink
+                    external
                     href={scan.base_url}
                     target="_blank"
-                    rel="noreferrer"
-                    className="text-muted-foreground hover:text-primary transition-colors"
+                    rel="noopener noreferrer"
+                    label={`Open ${formatTargetDisplay(scan.target)} in new tab`}
                     title="Open target in new tab"
+                    className="rounded-md text-muted-foreground hover:bg-secondary hover:text-primary transition-colors"
                   >
                     <ExternalLink className="h-4 w-4" />
-                  </a>
+                  </ActionLink>
 
                   {/* Target Type Badge */}
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border bg-muted text-muted-foreground border-border">
@@ -986,14 +990,15 @@ export default function ScanConsolePage() {
 
             {/* Header Action Buttons */}
             <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">
-              <button
+              <IconButton
+                label="Refresh scan state"
                 onClick={() => fetchScanData(false)}
-                className="h-9 px-4 bg-card hover:bg-secondary text-foreground text-[12px] font-medium rounded-full border border-border transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-none"
+                className="h-9 px-3 sm:px-4 bg-card hover:bg-secondary text-foreground text-[12px] font-medium rounded-full border border-border transition-colors gap-1.5 shadow-none"
                 title="Refresh scan state"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Refresh</span>
-              </button>
+              </IconButton>
 
               {isRunning && (
                 <button
@@ -1174,9 +1179,10 @@ export default function ScanConsolePage() {
                   Auto-scroll: {autoScroll ? 'ON' : 'OFF'}
                 </button>
 
-                <button
+                <IconButton
+                  label="Copy logs to clipboard"
                   onClick={handleCopyLogs}
-                  className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors border border-transparent hover:border-border cursor-pointer"
+                  className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors border border-transparent hover:border-border"
                   title="Copy logs to clipboard"
                 >
                   {copiedLog ? (
@@ -1184,23 +1190,26 @@ export default function ScanConsolePage() {
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
-                </button>
+                </IconButton>
 
-                <button
+                <IconButton
+                  label="Download log file"
                   onClick={handleDownloadLogs}
-                  className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors border border-transparent hover:border-border cursor-pointer"
+                  className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors border border-transparent hover:border-border"
                   title="Download log file"
                 >
                   <Download className="h-3.5 w-3.5" />
-                </button>
+                </IconButton>
 
-                <button
+                <IconButton
+                  label={isLogsCleared ? 'Restore log view' : 'Clear display view'}
+                  aria-pressed={isLogsCleared}
                   onClick={() => setIsLogsCleared(!isLogsCleared)}
-                  className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-destructive transition-colors border border-transparent hover:border-border cursor-pointer"
+                  className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-destructive transition-colors border border-transparent hover:border-border"
                   title={isLogsCleared ? 'Restore log view' : 'Clear display view'}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                </IconButton>
               </div>
             </div>
 
@@ -1468,15 +1477,17 @@ export default function ScanConsolePage() {
                             {item.url}
                           </p>
                         </div>
-                        <a
+                        <ActionLink
+                          external
                           href={item.url}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
+                          label={`Open endpoint ${item.url}`}
                           className="p-1.5 rounded-md text-muted-foreground hover:text-primary hover:bg-card transition-colors shrink-0"
-                          title="Open endpoint"
+                          title={`Open endpoint ${item.url}`}
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
-                        </a>
+                        </ActionLink>
                       </div>
                     ))
                   )}
