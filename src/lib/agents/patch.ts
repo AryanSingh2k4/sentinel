@@ -13,6 +13,56 @@ const openai = new OpenAI({
   baseURL: process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1',
 });
 
+export const DEFAULT_FILE_LOCATION = 'src/config/security.ts';
+
+/**
+ * Validates and normalizes an untrusted file path into a safe repository-relative POSIX path.
+ * Returns null if the path is empty, contains null bytes, uses an absolute/drive prefix,
+ * or contains any path traversal ("..") segments.
+ */
+export function sanitizeRepoRelativePath(rawPath: string | null | undefined): string | null {
+  if (typeof rawPath !== 'string' || rawPath.includes('\0')) {
+    return null;
+  }
+
+  const trimmed = rawPath.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  // Normalize Windows backslashes to POSIX forward slashes and strip trailing :line suffix
+  const normalizedSlashes = trimmed.replace(/\\/g, '/').replace(/:\d+$/, '');
+  if (!normalizedSlashes) {
+    return null;
+  }
+
+  // Reject POSIX/UNC absolute paths and Windows drive prefixes (e.g. C:/ or C:foo)
+  if (normalizedSlashes.startsWith('/') || /^[a-zA-Z]:/.test(normalizedSlashes)) {
+    return null;
+  }
+
+  // Reject any explicit traversal segments before normalization
+  const rawSegments = normalizedSlashes.split('/');
+  if (rawSegments.some(segment => segment === '..')) {
+    return null;
+  }
+
+  const normalized = path.posix.normalize(normalizedSlashes);
+  if (
+    !normalized ||
+    normalized === '.' ||
+    normalized === '..' ||
+    normalized.startsWith('/') ||
+    normalized.endsWith('/') ||
+    /^[a-zA-Z]:/.test(normalized) ||
+    normalized.split('/').some(segment => segment === '..')
+  ) {
+    return null;
+  }
+
+  return normalized;
+}
+
 export interface GeneratedPatch {
   findingId: string;
   title: string;
@@ -108,24 +158,24 @@ export class PatchAgent extends BaseAgent {
         const reasoning = candidate.reasoning || '';
 
         // Extract file location from reasoning (e.g. "File: src/api/auth.ts" or "Matched at: ...")
-        let fileLocation = 'src/config/security.ts';
+        let rawFileLocation: string | null = null;
         const fileMatch = reasoning.match(/File:\s*([^\r\n]+)/i);
         if (fileMatch && fileMatch[1]) {
-          fileLocation = fileMatch[1].trim();
+          rawFileLocation = fileMatch[1].trim();
         } else {
           const matchedMatch = reasoning.match(/Matched at:\s*https?:\/\/[^\/]+\/([^\s\?]+)/i);
           if (matchedMatch && matchedMatch[1]) {
-            fileLocation = matchedMatch[1].trim();
+            rawFileLocation = matchedMatch[1].trim();
           }
         }
 
-        // Normalize Windows backslashes in file path to forward slashes for Git/GitHub, and strip line suffix
-        fileLocation = fileLocation.replace(/\\/g, '/').replace(/:\d+$/, '');
+        const sanitizedFileLocation = sanitizeRepoRelativePath(rawFileLocation);
+        const fileLocation = sanitizedFileLocation ?? DEFAULT_FILE_LOCATION;
 
         console.log(`[PatchAgent] Processing: ${title} (${fileLocation})`);
 
-        // Generate synthetic mock code if file doesn't exist locally (for demonstration & remote targets)
-        const originalCode = this.resolveOriginalCode(fileLocation, reasoning, title);
+        // Generate synthetic mock code if file doesn't exist in tempAuditDir or path is invalid
+        const originalCode = this.resolveOriginalCode(sanitizedFileLocation, reasoning, title);
         console.log(`[PatchAgent] Resolved original code (${originalCode.length} chars)`);
 
         // 2. Perform AST Analysis to map exact line numbers and scope
@@ -479,7 +529,12 @@ Respond with ONLY a JSON object:
       }
     }
 
-    if (token && token.startsWith('gh')) {
+    const safeFileName = sanitizeRepoRelativePath(fileName);
+    if (!safeFileName) {
+      console.warn(`[PatchAgent] Refusing GitHub PR dispatch for unsafe file path: ${fileName}`);
+    }
+
+    if (safeFileName && token && token.startsWith('gh')) {
       try {
         const octokit = new Octokit({ auth: token });
         const { data: authUser } = await octokit.users.getAuthenticated();
@@ -547,7 +602,7 @@ Respond with ONLY a JSON object:
           const { data: existingFile } = await octokit.repos.getContent({
             owner: workingOwner,
             repo: workingRepo,
-            path: fileName,
+            path: safeFileName,
             ref: branchName,
           });
           if (existingFile && !Array.isArray(existingFile) && existingFile.sha) {
@@ -559,7 +614,7 @@ Respond with ONLY a JSON object:
         await octokit.repos.createOrUpdateFileContents({
           owner: workingOwner,
           repo: workingRepo,
-          path: fileName,
+          path: safeFileName,
           message: `fix(security): automated remediation for ${findingTitle} [Sentinel]`,
           content: Buffer.from(patchedCode).toString('base64'),
           branch: branchName,
@@ -588,7 +643,7 @@ ${explanation}
 
 ### Verification Status:
 * **Sandbox Compilation**: Passed \`tsc --noEmit\`
-* **Target File**: \`${fileName}\`
+* **Target File**: \`${safeFileName}\`
 * **Autonomous Fixer**: Sentinel Security Platform
 * **Workflow**: ${isCrossRepo ? `Fork & Pull Request (${myUsername}:${branchName} → ${owner}:${defaultBranch})` : `Direct Branch (${branchName} → ${defaultBranch})`}
 
@@ -627,26 +682,46 @@ ${explanation}
   }
 
   /**
-   * Helper to resolve or construct code content for demonstration
+   * Helper to resolve original source code strictly from the scan's canonical tempAuditDir,
+   * or fall back to synthetic code for remote/DAST targets.
    */
-  private resolveOriginalCode(filePath: string, reasoning: string, title: string): string {
-    const cleanPath = filePath.replace(/:\d+$/, '');
+  private resolveOriginalCode(filePath: string | null, reasoning: string, title: string): string {
+    const safePath = sanitizeRepoRelativePath(filePath);
 
-    // 1. Check if file exists in the cloned repository directory
-    const tempAuditDir = path.join(os.tmpdir(), `sentinel-audit-${this.context.scanId}`);
-    const auditFileAbs = path.resolve(tempAuditDir, cleanPath);
-    if (fs.existsSync(auditFileAbs) && fs.statSync(auditFileAbs).isFile()) {
+    if (safePath) {
+      const tempAuditDir = path.join(os.tmpdir(), `sentinel-audit-${this.context.scanId}`);
       try {
-        return fs.readFileSync(auditFileAbs, 'utf-8');
-      } catch {}
-    }
+        if (fs.existsSync(tempAuditDir) && fs.statSync(tempAuditDir).isDirectory()) {
+          const realAuditDir = fs.realpathSync(tempAuditDir);
+          const candidatePath = path.resolve(realAuditDir, safePath);
+          const lexicalRel = path.relative(realAuditDir, candidatePath);
 
-    // 2. Check local workspace
-    const localAbs = path.resolve(process.cwd(), cleanPath);
-    if (fs.existsSync(localAbs) && fs.statSync(localAbs).isFile()) {
-      try {
-        return fs.readFileSync(localAbs, 'utf-8');
-      } catch {}
+          if (
+            lexicalRel !== '' &&
+            lexicalRel !== '..' &&
+            !lexicalRel.startsWith(`..${path.sep}`) &&
+            !lexicalRel.startsWith('../') &&
+            !path.isAbsolute(lexicalRel) &&
+            fs.existsSync(candidatePath)
+          ) {
+            const realTargetPath = fs.realpathSync(candidatePath);
+            const canonicalRel = path.relative(realAuditDir, realTargetPath);
+
+            if (
+              canonicalRel !== '' &&
+              canonicalRel !== '..' &&
+              !canonicalRel.startsWith(`..${path.sep}`) &&
+              !canonicalRel.startsWith('../') &&
+              !path.isAbsolute(canonicalRel) &&
+              fs.statSync(realTargetPath).isFile()
+            ) {
+              return fs.readFileSync(realTargetPath, 'utf-8');
+            }
+          }
+        }
+      } catch {
+        // Fall through to synthetic code on missing/unreadable/broken-symlink paths
+      }
     }
 
     if (title.toLowerCase().includes('secret') || reasoning.toLowerCase().includes('secret')) {
