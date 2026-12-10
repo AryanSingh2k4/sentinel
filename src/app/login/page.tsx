@@ -20,6 +20,7 @@ import { createClient } from '@/lib/supabase/client';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { LoginScene } from '@/components/LoginScene';
 import { SentinelLogo } from '@/components/SentinelLogo';
+import { StandaloneMain } from '@/components/StandaloneMain';
 
 function Brand() {
   return (
@@ -230,7 +231,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground lg:flex">
+    <StandaloneMain className="min-h-screen bg-background text-foreground lg:flex">
       <section className="relative hidden overflow-hidden bg-secondary lg:flex lg:min-h-screen lg:w-[64%] lg:flex-none lg:flex-col lg:justify-between lg:px-12 lg:py-10 xl:w-[70%] xl:px-16">
         <div className="pointer-events-none absolute inset-0 sentinel-dots opacity-60" />
         <div className="pointer-events-none absolute -left-32 top-10 h-[460px] w-[460px] rounded-full bg-primary/10 blur-[110px]" />
@@ -250,11 +251,11 @@ export default function LoginPage() {
             <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-primary">
               Autonomous security operations
             </p>
-            <h1 className="mt-5 font-serif text-[clamp(40px,3.15vw,50px)] font-semibold leading-[1.08] tracking-[-0.025em] text-foreground">
+            <p className="mt-5 font-serif text-[clamp(40px,3.15vw,50px)] font-semibold leading-[1.08] tracking-[-0.025em] text-foreground">
               Security that
               <br />
               closes the <em className="italic text-primary">loop.</em>
-            </h1>
+            </p>
             <p className="mt-6 max-w-[440px] text-[15px] leading-7 text-muted-foreground">
               Crawl the surface, triage the noise, prove the finding, and ship the fix —
               without leaving the console.
@@ -320,13 +321,13 @@ export default function LoginPage() {
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-primary">
               {isResettingPassword ? 'Account recovery' : 'Welcome back'}
             </p>
-            <h2 className="mt-3 font-serif text-[36px] font-medium leading-[1.05] tracking-[-0.02em] text-foreground">
+            <h1 className="mt-3 font-serif text-[36px] font-medium leading-[1.05] tracking-[-0.02em] text-foreground">
               {isResettingPassword
                 ? 'Reset your password'
                 : isSignUp
                   ? 'Create your account'
                   : 'Sign in to Sentinel'}
-            </h2>
+            </h1>
             <p className="mt-3 text-[13px] leading-6 text-muted-foreground">
               {isResettingPassword
                 ? 'We will email you a secure link to set a new password.'
@@ -573,6 +574,6 @@ export default function LoginPage() {
           </p>
         </div>
       </section>
-    </div>
+    </StandaloneMain>
   );
 }

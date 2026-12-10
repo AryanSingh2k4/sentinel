@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { SentinelLogo } from '@/components/SentinelLogo';
+import { StandaloneMain } from '@/components/StandaloneMain';
 
 export default function UpdatePasswordPage() {
   const [password, setPassword] = useState('');
@@ -43,7 +44,7 @@ export default function UpdatePasswordPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4 font-sans text-foreground relative transition-colors duration-150">
+    <StandaloneMain className="min-h-screen flex flex-col items-center justify-center bg-background p-4 font-sans text-foreground relative transition-colors duration-150">
       
       {/* Top Right Theme Toggle */}
       <div className="absolute top-4 right-4">
@@ -100,6 +101,6 @@ export default function UpdatePasswordPage() {
         </form>
 
       </div>
-    </div>
+    </StandaloneMain>
   );
 }

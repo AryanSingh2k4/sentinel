@@ -20,6 +20,7 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { resolveScanTarget } from '@/lib/utils/target-resolver';
 import { useToast } from '@/components/Toast';
+import { SemanticTable } from '@/components/SemanticTable';
 
 interface ScanTarget {
   domain?: string;
@@ -211,7 +212,7 @@ export default function Dashboard() {
     <div className="min-h-screen w-full min-w-0 max-w-full overflow-x-hidden bg-background font-sans text-foreground transition-colors duration-150">
 
       {/* Main Content */}
-      <main className="mx-auto w-full min-w-0 max-w-[1200px] px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <div className="mx-auto w-full min-w-0 max-w-[1200px] px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -240,7 +241,7 @@ export default function Dashboard() {
           
           <div className="rounded-[16px] border border-border bg-card p-5 transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-sm">
             <div className="mb-4 flex items-center justify-between gap-3">
-              <h3 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Active Scans</h3>
+              <h2 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Active Scans</h2>
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <Activity className="h-4 w-4" strokeWidth={1.75} />
               </div>
@@ -255,7 +256,7 @@ export default function Dashboard() {
 
           <div className="rounded-[16px] border border-border bg-card p-5 transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-sm">
             <div className="mb-4 flex items-center justify-between gap-3">
-              <h3 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Critical Findings</h3>
+              <h2 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Critical Findings</h2>
               <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${criticalConfirmedCount > 0 ? 'bg-destructive/10 text-destructive' : 'bg-muted text-muted-foreground'}`}>
                 <AlertTriangle className="h-4 w-4" strokeWidth={1.75} />
               </div>
@@ -270,7 +271,7 @@ export default function Dashboard() {
 
           <div className="rounded-[16px] border border-border bg-card p-5 transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-sm">
             <div className="mb-4 flex items-center justify-between gap-3">
-              <h3 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Pending Reviews</h3>
+              <h2 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Pending Reviews</h2>
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-warning/10 text-warning">
                 <Clock className="h-4 w-4" strokeWidth={1.75} />
               </div>
@@ -285,7 +286,7 @@ export default function Dashboard() {
 
           <div className="rounded-[16px] border border-border bg-card p-5 transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-sm">
             <div className="mb-4 flex items-center justify-between gap-3">
-              <h3 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Verified Issues</h3>
+              <h2 className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Verified Issues</h2>
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-success/10 text-success">
                 <FileText className="h-4 w-4" strokeWidth={1.75} />
               </div>
@@ -303,21 +304,22 @@ export default function Dashboard() {
         <div className="grid w-full min-w-0 gap-8 xl:grid-cols-2">
           
           {/* Active Scans Table */}
-          <div className="min-w-0 max-w-full overflow-hidden rounded-[16px] border border-border bg-card">
+          <div id="scans" className="min-w-0 max-w-full overflow-hidden rounded-[16px] border border-border bg-card">
             <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
-              <h3 className="font-serif text-[18px] font-normal tracking-tight text-foreground">Recent Scans</h3>
+              <h2 className="font-serif text-[18px] font-normal tracking-tight text-foreground">Recent Scans</h2>
               <span className="font-mono text-[12px] tabular-nums text-muted-foreground">{scans.length} total</span>
             </div>
-            <div className="min-w-0 max-w-full overflow-x-auto">
-              <table className="w-full min-w-[560px] text-left text-[13px]">
-                <thead>
-                  <tr className="border-b border-border bg-muted/40">
-                    <th className="px-4 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Target</th>
-                    <th className="w-[132px] px-3 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Status</th>
-                    <th className="w-[92px] px-3 py-3 text-right font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border text-[13px] text-muted-foreground">
+            <SemanticTable
+              caption="Recent security scans"
+              tableClassName="w-full min-w-[560px] text-left text-[13px]"
+              headerRowClassName="border-b border-border bg-muted/40"
+              bodyClassName="divide-y divide-border text-[13px] text-muted-foreground"
+              columns={[
+                { key: 'target', label: 'Target', headerClassName: 'px-4 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground' },
+                { key: 'status', label: 'Status', headerClassName: 'w-[132px] px-3 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground' },
+                { key: 'actions', label: 'Actions', headerClassName: 'w-[92px] px-3 py-3 text-right font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground' },
+              ]}
+            >
                   {scans.length === 0 && (
                     <tr>
                       <td colSpan={3} className="px-6 py-12">
@@ -376,28 +378,27 @@ export default function Dashboard() {
                       </tr>
                     );
                   })}
-                </tbody>
-              </table>
-            </div>
+            </SemanticTable>
           </div>
 
           {/* Discovered Technologies */}
           <div className="min-w-0 max-w-full overflow-hidden rounded-[16px] border border-border bg-card">
             <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
-              <h3 className="font-serif text-[18px] font-normal tracking-tight text-foreground">Discovered Technologies</h3>
+              <h2 className="font-serif text-[18px] font-normal tracking-tight text-foreground">Discovered Technologies</h2>
               <span className="font-mono text-[12px] tabular-nums text-muted-foreground">{techFindings.length} discovered</span>
             </div>
-            <div className="min-w-0 max-w-full overflow-x-auto">
-              <table className="w-full min-w-[560px] text-left text-[13px]">
-                <thead>
-                  <tr className="border-b border-border bg-muted/40">
-                    <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Tech ID</th>
-                    <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Technology</th>
-                    <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Confidence</th>
-                    <th className="px-6 py-3 text-right font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Detected</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border text-[13px] text-muted-foreground">
+            <SemanticTable
+              caption="Discovered technologies"
+              tableClassName="w-full min-w-[560px] text-left text-[13px]"
+              headerRowClassName="border-b border-border bg-muted/40"
+              bodyClassName="divide-y divide-border text-[13px] text-muted-foreground"
+              columns={[
+                { key: 'techId', label: 'Tech ID', headerClassName: 'px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground' },
+                { key: 'technology', label: 'Technology', headerClassName: 'px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground' },
+                { key: 'confidence', label: 'Confidence', headerClassName: 'px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground' },
+                { key: 'detected', label: 'Detected', headerClassName: 'px-6 py-3 text-right font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground' },
+              ]}
+            >
                   {techFindings.length === 0 && (
                     <tr>
                       <td colSpan={4} className="px-6 py-12">
@@ -438,9 +439,7 @@ export default function Dashboard() {
                       </td>
                     </tr>
                   )}
-                </tbody>
-              </table>
-            </div>
+            </SemanticTable>
           </div>
 
         </div>
@@ -448,21 +447,22 @@ export default function Dashboard() {
         {/* Candidate Findings Table */}
         <div className="min-w-0 max-w-full overflow-hidden rounded-[16px] border border-border bg-card">
           <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
-            <h3 className="font-serif text-[18px] font-normal tracking-tight text-foreground">Candidate Findings (Nuclei Engine)</h3>
+            <h2 className="font-serif text-[18px] font-normal tracking-tight text-foreground">Candidate Findings (Nuclei Engine)</h2>
             <span className="shrink-0 font-mono text-[12px] tabular-nums text-muted-foreground">{findings.length} results</span>
           </div>
-          <div className="min-w-0 max-w-full overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-[13px]">
-              <thead>
-                <tr className="border-b border-border bg-muted/40">
-                  <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Finding ID</th>
-                  <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Vulnerability</th>
-                  <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Severity</th>
-                  <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Reasoning</th>
-                  <th className="px-6 py-3 text-right font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Discovered</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border text-[13px] text-muted-foreground">
+          <SemanticTable
+            caption="Candidate findings from Nuclei engine"
+            tableClassName="w-full min-w-[560px] text-left text-[13px]"
+            headerRowClassName="border-b border-border bg-muted/40"
+            bodyClassName="divide-y divide-border text-[13px] text-muted-foreground"
+            columns={[
+              { key: 'findingId', label: 'Finding ID', headerClassName: 'px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground' },
+              { key: 'vulnerability', label: 'Vulnerability', headerClassName: 'px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground' },
+              { key: 'severity', label: 'Severity', headerClassName: 'px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground' },
+              { key: 'reasoning', label: 'Reasoning', headerClassName: 'px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground' },
+              { key: 'discovered', label: 'Discovered', headerClassName: 'px-6 py-3 text-right font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground' },
+            ]}
+          >
                 {findings.length === 0 && (
                   <tr>
                     <td colSpan={5} className="px-6 py-12">
@@ -499,9 +499,7 @@ export default function Dashboard() {
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+          </SemanticTable>
         </div>
 
         {/* AI Confirmed Findings Table */}
@@ -511,22 +509,23 @@ export default function Dashboard() {
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <Shield className="h-4 w-4" fill="currentColor" />
               </div>
-              <h3 className="font-serif text-[18px] font-normal tracking-tight text-foreground">AI-assisted Verified Findings</h3>
+              <h2 className="font-serif text-[18px] font-normal tracking-tight text-foreground">AI-assisted Verified Findings</h2>
             </div>
             <span className="font-mono text-[12px] text-muted-foreground">Validated by Sentinel Triage</span>
           </div>
-          <div className="min-w-0 max-w-full overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-[13px]">
-              <thead>
-                <tr className="border-b border-border bg-muted/40">
-                  <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Finding ID</th>
-                  <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Vulnerability</th>
-                  <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Severity</th>
-                  <th className="px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Status</th>
-                  <th className="px-6 py-3 text-right font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Validated</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border text-[13px] text-muted-foreground">
+          <SemanticTable
+            caption="AI-assisted verified findings"
+            tableClassName="w-full min-w-[560px] text-left text-[13px]"
+            headerRowClassName="border-b border-border bg-muted/40"
+            bodyClassName="divide-y divide-border text-[13px] text-muted-foreground"
+            columns={[
+              { key: 'findingId', label: 'Finding ID', headerClassName: 'px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground' },
+              { key: 'vulnerability', label: 'Vulnerability', headerClassName: 'px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground' },
+              { key: 'severity', label: 'Severity', headerClassName: 'px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground' },
+              { key: 'status', label: 'Status', headerClassName: 'px-6 py-3 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground' },
+              { key: 'validated', label: 'Validated', headerClassName: 'px-6 py-3 text-right font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground' },
+            ]}
+          >
                 {confirmedFindings.length === 0 && (
                   <tr>
                     <td colSpan={5} className="px-6 py-12">
@@ -573,12 +572,10 @@ export default function Dashboard() {
                     </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+          </SemanticTable>
         </div>
 
-      </main>
+      </div>
 
       {/* Custom Scan Modal */}
       {scanModalOpen && (

@@ -63,7 +63,7 @@ export default function ReportsListPage() {
     <div className="min-h-screen bg-background font-sans text-foreground pb-20 transition-colors duration-150">
 
       {/* Main Content */}
-      <main className="mx-auto max-w-[1120px] px-4 sm:px-6 lg:px-8 pt-10 pb-16">
+      <div className="mx-auto max-w-[1120px] px-4 sm:px-6 lg:px-8 pt-10 pb-16">
         <header className="mb-10 border-b border-border pb-8">
           <div className="flex items-center gap-2">
             <FileText className="h-3.5 w-3.5 text-primary" />
@@ -196,7 +196,7 @@ export default function ReportsListPage() {
             })}
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }

@@ -39,6 +39,7 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { CustomDropdown } from '@/components/CustomDropdown';
 import { formatTargetDisplay } from '@/lib/utils/target-resolver';
+import { SemanticTable } from '@/components/SemanticTable';
 
 interface SecretItem {
   id: string;
@@ -266,7 +267,7 @@ export default function GitHubScannerPage() {
       {/* Top Header Navigation */}
 
       {/* Main Container */}
-      <main className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         
         {/* Scanner Hero / Input Card */}
         <div className="bg-card border border-border rounded-[16px] p-6 md:p-8 shadow-none relative overflow-hidden">
@@ -607,11 +608,11 @@ export default function GitHubScannerPage() {
                   <span className="block font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground mb-2">
                     Inventory
                   </span>
-                  <h3 className="text-[17px] font-sans font-medium text-foreground">
+                  <h2 className="text-[17px] font-sans font-medium text-foreground">
                     {searchQuery || selectedDetector !== 'all' || statusFilter !== 'all'
                       ? 'No Secrets Matched Current Filters'
                       : 'No Exposed Secrets Detected Yet'}
-                  </h3>
+                  </h2>
                   <p className="text-[13px] text-muted-foreground mt-1.5 max-w-md mx-auto leading-relaxed">
                     {searchQuery || selectedDetector !== 'all' || statusFilter !== 'all'
                       ? 'Try clearing the search query or detector filter to view all findings.'
@@ -631,20 +632,21 @@ export default function GitHubScannerPage() {
                   )}
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[720px] text-left text-[13px] border-collapse">
-                    <thead>
-                      <tr className="border-b border-border bg-muted/40 text-muted-foreground text-[10.5px] font-mono uppercase tracking-[0.08em]">
-                        <th className="px-5 py-3 font-medium whitespace-nowrap">Detector Type</th>
-                        <th className="px-5 py-3 font-medium whitespace-nowrap">Target Repo</th>
-                        <th className="px-5 py-3 font-medium whitespace-nowrap">File Location</th>
-                        <th className="px-5 py-3 font-medium whitespace-nowrap">Author / Commit</th>
-                        <th className="px-5 py-3 font-medium whitespace-nowrap">Secret Snippet</th>
-                        <th className="px-5 py-3 font-medium whitespace-nowrap">Live Verification</th>
-                        <th className="px-5 py-3 font-medium text-right whitespace-nowrap">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border text-muted-foreground">
+                <SemanticTable
+                  caption="Exposed secrets inventory"
+                  tableClassName="w-full min-w-[720px] text-left text-[13px] border-collapse"
+                  headerRowClassName="border-b border-border bg-muted/40 text-muted-foreground text-[10.5px] font-mono uppercase tracking-[0.08em]"
+                  bodyClassName="divide-y divide-border text-muted-foreground"
+                  columns={[
+                    { key: 'detector', label: 'Detector Type', headerClassName: 'px-5 py-3 font-medium whitespace-nowrap' },
+                    { key: 'repo', label: 'Target Repo', headerClassName: 'px-5 py-3 font-medium whitespace-nowrap' },
+                    { key: 'file', label: 'File Location', headerClassName: 'px-5 py-3 font-medium whitespace-nowrap' },
+                    { key: 'author', label: 'Author / Commit', headerClassName: 'px-5 py-3 font-medium whitespace-nowrap' },
+                    { key: 'snippet', label: 'Secret Snippet', headerClassName: 'px-5 py-3 font-medium whitespace-nowrap' },
+                    { key: 'verification', label: 'Live Verification', headerClassName: 'px-5 py-3 font-medium whitespace-nowrap' },
+                    { key: 'actions', label: 'Actions', headerClassName: 'px-5 py-3 font-medium text-right whitespace-nowrap' },
+                  ]}
+                >
                       {filteredSecrets.map((secret) => {
                         const isRevealed = revealedSecrets[secret.id];
 
@@ -799,9 +801,7 @@ export default function GitHubScannerPage() {
                           </tr>
                         );
                       })}
-                    </tbody>
-                  </table>
-                </div>
+                </SemanticTable>
               )}
             </div>
           )}
@@ -822,26 +822,27 @@ export default function GitHubScannerPage() {
                   <span className="block font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground mb-2">
                     History
                   </span>
-                  <h3 className="text-[17px] font-sans font-medium text-foreground">No Repository Scans Found</h3>
+                  <h2 className="text-[17px] font-sans font-medium text-foreground">No Repository Scans Found</h2>
                   <p className="text-[13px] text-muted-foreground mt-1.5 max-w-md mx-auto leading-relaxed">
                     Start a scan by entering a GitHub repository URL above.
                   </p>
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[720px] text-left text-[13px] border-collapse">
-                    <thead>
-                      <tr className="border-b border-border bg-muted/40 text-muted-foreground text-[10.5px] font-mono uppercase tracking-[0.08em]">
-                        <th className="px-5 py-3 font-medium whitespace-nowrap">Scan ID</th>
-                        <th className="px-5 py-3 font-medium whitespace-nowrap">Repository Target</th>
-                        <th className="px-5 py-3 font-medium whitespace-nowrap">Status</th>
-                        <th className="px-5 py-3 font-medium whitespace-nowrap">Secrets Found</th>
-                        <th className="px-5 py-3 font-medium whitespace-nowrap">Duration</th>
-                        <th className="px-5 py-3 font-medium whitespace-nowrap">Started Date</th>
-                        <th className="px-5 py-3 font-medium text-right whitespace-nowrap">Console / Report</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border text-muted-foreground">
+                <SemanticTable
+                  caption="Repository scan history"
+                  tableClassName="w-full min-w-[720px] text-left text-[13px] border-collapse"
+                  headerRowClassName="border-b border-border bg-muted/40 text-muted-foreground text-[10.5px] font-mono uppercase tracking-[0.08em]"
+                  bodyClassName="divide-y divide-border text-muted-foreground"
+                  columns={[
+                    { key: 'scanId', label: 'Scan ID', headerClassName: 'px-5 py-3 font-medium whitespace-nowrap' },
+                    { key: 'repo', label: 'Repository Target', headerClassName: 'px-5 py-3 font-medium whitespace-nowrap' },
+                    { key: 'status', label: 'Status', headerClassName: 'px-5 py-3 font-medium whitespace-nowrap' },
+                    { key: 'secrets', label: 'Secrets Found', headerClassName: 'px-5 py-3 font-medium whitespace-nowrap' },
+                    { key: 'duration', label: 'Duration', headerClassName: 'px-5 py-3 font-medium whitespace-nowrap' },
+                    { key: 'started', label: 'Started Date', headerClassName: 'px-5 py-3 font-medium whitespace-nowrap' },
+                    { key: 'actions', label: 'Console / Report', headerClassName: 'px-5 py-3 font-medium text-right whitespace-nowrap' },
+                  ]}
+                >
                       {scans.map((scan) => {
                         const isActive = ['QUEUED', 'SECRETS', 'VALIDATION', 'REPORTING'].includes(scan.status);
 
@@ -945,16 +946,14 @@ export default function GitHubScannerPage() {
                           </tr>
                         );
                       })}
-                    </tbody>
-                  </table>
-                </div>
+                </SemanticTable>
               )}
             </div>
           )}
 
         </div>
 
-      </main>
+      </div>
 
       {/* Secret Detail Inspection Modal */}
       {selectedSecret && (
@@ -971,9 +970,9 @@ export default function GitHubScannerPage() {
                   <span className="block font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground mb-1">
                     Finding detail
                   </span>
-                  <h3 className="text-[17px] font-sans font-medium text-foreground tracking-tight leading-tight">
+                  <h2 className="text-[17px] font-sans font-medium text-foreground tracking-tight leading-tight">
                     {selectedSecret.detector} Secret Details
-                  </h3>
+                  </h2>
                   <p className="text-[11px] text-muted-foreground font-mono mt-0.5">
                     ID: {selectedSecret.id.substring(0, 16)}...
                   </p>
@@ -1097,10 +1096,10 @@ export default function GitHubScannerPage() {
                 <span className="block font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground mb-2">
                   Response playbook
                 </span>
-                <h4 className="text-[14px] font-medium text-foreground flex items-center gap-1.5 mb-2.5">
+                <h3 className="text-[14px] font-medium text-foreground flex items-center gap-1.5 mb-2.5">
                   <ShieldAlert className="h-4 w-4 text-primary" />
                   Recommended Incident Response
-                </h4>
+                </h3>
                 <ul className="text-[13px] text-muted-foreground space-y-2 list-disc list-inside leading-relaxed">
                   <li><strong className="font-medium text-foreground">Revoke immediately:</strong> Disable the {selectedSecret.detector} key in the provider console to prevent unauthorized exploitation.</li>
                   <li><strong className="font-medium text-foreground">Purge Git history:</strong> Use <code className="bg-card border border-border px-1.5 py-0.5 rounded-[4px] font-mono text-[12px] text-foreground">git-filter-repo</code> or <code className="bg-card border border-border px-1.5 py-0.5 rounded-[4px] font-mono text-[12px] text-foreground">bfg --delete-files</code> to scrub historical commits.</li>

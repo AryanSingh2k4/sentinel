@@ -30,6 +30,7 @@ import { MonacoDiffViewer, PatchItem } from '@/components/MonacoDiffViewer';
 import { SentinelMark } from '@/components/SentinelMark';
 import { useToast } from '@/components/Toast';
 import { formatTargetDisplay } from '@/lib/utils/target-resolver';
+import { SemanticTable } from '@/components/SemanticTable';
 
 interface ReportData {
   meta: {
@@ -186,7 +187,7 @@ export default function ReportPage() {
       <div className="min-h-screen bg-background text-foreground flex items-center justify-center font-sans text-[14px]">
         <div className="flex items-center gap-3 rounded-[10px] border border-border bg-card px-5 py-3 font-mono text-[12px] text-muted-foreground shadow-xs">
           <Activity className="h-4 w-4 animate-spin text-primary" />
-          <span>Generating Sentinel Report&hellip;</span>
+          <h1 className="font-mono text-[12px] font-normal text-muted-foreground">Generating Sentinel Report&hellip;</h1>
         </div>
       </div>
     );
@@ -204,7 +205,7 @@ export default function ReportPage() {
             <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-destructive">
               Report unavailable
             </p>
-            <h2 className="mt-2 text-[20px] font-serif font-medium tracking-tight text-foreground">Report Not Available</h2>
+            <h1 className="mt-2 text-[20px] font-serif font-medium tracking-tight text-foreground">Report Not Available</h1>
             <p className="mt-2 text-[14px] text-muted-foreground">{error || 'Could not find report for this scan.'}</p>
           </div>
         </div>
@@ -273,7 +274,7 @@ export default function ReportPage() {
       </div>
 
       {/* Main Report Document Container */}
-      <main className="max-w-6xl mx-auto px-6 pt-10">
+      <div className="max-w-6xl mx-auto px-6 pt-10">
         
         {/* Document Header Card */}
         <header className="relative mb-10 overflow-hidden rounded-xl border border-border bg-card p-7 md:p-8 shadow-xs print:break-inside-avoid">
@@ -660,15 +661,17 @@ export default function ReportPage() {
           </div>
 
           <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs print:break-inside-avoid">
-            <table className="w-full min-w-[560px] text-left text-[12px]">
-              <thead>
-                <tr className="border-b border-border bg-muted/40">
-                  <th className="px-6 py-2.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Candidate Alert</th>
-                  <th className="px-6 py-2.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Original Severity</th>
-                  <th className="px-6 py-2.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground">AI Verdict</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border text-foreground">
+            <SemanticTable
+              caption="Triaged false positives"
+              tableClassName="w-full min-w-[560px] text-left text-[12px]"
+              headerRowClassName="border-b border-border bg-muted/40"
+              bodyClassName="divide-y divide-border text-foreground"
+              columns={[
+                { key: 'alert', label: 'Candidate Alert', headerClassName: 'px-6 py-2.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground' },
+                { key: 'severity', label: 'Original Severity', headerClassName: 'px-6 py-2.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground' },
+                { key: 'verdict', label: 'AI Verdict', headerClassName: 'px-6 py-2.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted-foreground' },
+              ]}
+            >
                 {falsePositives.length === 0 ? (
                   <tr>
                     <td colSpan={3} className="px-6 py-10 text-center">
@@ -696,8 +699,7 @@ export default function ReportPage() {
                     </tr>
                   ))
                 )}
-              </tbody>
-            </table>
+            </SemanticTable>
           </div>
         </section>
 
@@ -712,7 +714,7 @@ export default function ReportPage() {
           </div>
         </footer>
 
-      </main>
+      </div>
     </div>
   );
 }

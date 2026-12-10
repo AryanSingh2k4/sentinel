@@ -5,9 +5,9 @@ export default function Loading() {
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background px-6 py-16">
       <SentinelMark className="h-11 w-auto animate-pulse-soft" />
       <div className="text-center">
-        <p className="font-serif text-[26px] tracking-tight text-foreground">
+        <h1 className="font-serif text-[26px] tracking-tight text-foreground">
           Opening the console…
-        </p>
+        </h1>
         <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
           Loading scan telemetry
         </p>

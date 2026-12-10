@@ -309,6 +309,8 @@ export function Sidebar() {
       <aside
         id="app-sidebar"
         aria-label="Navigation"
+        aria-hidden={!mobileOpen}
+        inert={!mobileOpen}
         className={`fixed inset-y-0 left-0 z-50 w-[280px] transform border-r border-border bg-card shadow-[18px_0_50px_-30px_rgba(26,25,23,0.5)] transition-transform duration-300 ease-out lg:hidden ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
