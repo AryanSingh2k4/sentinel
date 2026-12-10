@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { 
@@ -20,6 +20,10 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { resolveScanTarget } from '@/lib/utils/target-resolver';
 import { useToast } from '@/components/Toast';
+import {
+  useLivePolling,
+  type LivePollingFetchContext,
+} from '@/lib/hooks/useLivePolling';
 
 interface ScanTarget {
   domain?: string;
@@ -77,7 +81,6 @@ export default function Dashboard() {
   const { toast } = useToast();
   const router = useRouter();
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -99,60 +102,73 @@ export default function Dashboard() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const fetchDashboardData = async () => {
+  const activeScanStatuses = new Set([
+    'QUEUED',
+    'RECON',
+    'ATTACK',
+    'SECRETS',
+    'VALIDATION',
+    'PATCHING',
+    'PATCH',
+    'REPORTING',
+  ]);
+  const activeScanCount = scans.filter((scan) =>
+    activeScanStatuses.has((scan.status || '').toUpperCase())
+  ).length;
+
+  const fetchDashboardData = useCallback(async ({ signal }: LivePollingFetchContext) => {
+    if (signal.aborted) return;
     try {
-      const res = await fetch('/api/dashboard');
+      const res = await fetch('/api/dashboard', { signal });
+      if (signal.aborted) return;
       if (res.ok) {
         const data = await res.json();
+        if (signal.aborted) return;
         if (data.scans) setScans(data.scans);
         if (data.technologies) setTechFindings(data.technologies);
         if (data.findings) setFindings(data.findings);
         if (data.confirmedFindings) setConfirmedFindings(data.confirmedFindings);
       }
-    } catch (err) {
+    } catch (err: any) {
+      if (signal.aborted || err?.name === 'AbortError') return;
       console.error("Failed to fetch dashboard data", err);
     } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // Fetch real-time dashboard data
-  useEffect(() => {
-    fetchDashboardData();
-
-    // Set up polling interval to keep dashboard fresh every 3 seconds
-    const interval = setInterval(() => {
-      fetchDashboardData();
-    }, 3000);
-
-    const debouncedFetch = () => {
-      if (debounceTimeoutRef.current) {
-        clearTimeout(debounceTimeoutRef.current);
+      if (!signal.aborted) {
+        setIsLoading(false);
       }
-      debounceTimeoutRef.current = setTimeout(() => {
-        fetchDashboardData();
-      }, 500);
-    };
+    }
+  }, []);
 
-    // Supabase Realtime Subscription (fallback)
+  const {
+    refresh: refreshDashboardData,
+    triggerDebounced: triggerDebouncedDashboardRefresh,
+    handleRealtimeStatus,
+  } = useLivePolling({
+    fetcher: fetchDashboardData,
+    intervalMs: 3000,
+    isActive: activeScanCount > 0,
+    debounceMs: 500,
+    realtimeManaged: true,
+  });
+
+  // Supabase Realtime Subscription with shared 500ms trailing debounce & status-gated fallback polling
+  useEffect(() => {
     const supabase = createClient();
     const channel = supabase.channel('dashboard_realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'scans' }, () => {
-        debouncedFetch();
+        triggerDebouncedDashboardRefresh();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'discovered_technologies' }, () => {
-        debouncedFetch();
+        triggerDebouncedDashboardRefresh();
       })
-      .subscribe();
+      .subscribe((status) => {
+        handleRealtimeStatus(status);
+      });
 
     return () => {
-      clearInterval(interval);
-      if (debounceTimeoutRef.current) {
-        clearTimeout(debounceTimeoutRef.current);
-      }
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [triggerDebouncedDashboardRefresh, handleRealtimeStatus]);
 
   useEffect(() => {
     const openNewScan = () => {
@@ -188,19 +204,6 @@ export default function Dashboard() {
     router.refresh();
   };
 
-  const activeScanStatuses = new Set([
-    'QUEUED',
-    'RECON',
-    'ATTACK',
-    'SECRETS',
-    'VALIDATION',
-    'PATCHING',
-    'PATCH',
-    'REPORTING',
-  ]);
-  const activeScanCount = scans.filter((scan) =>
-    activeScanStatuses.has((scan.status || '').toUpperCase())
-  ).length;
   const pendingReviewCount = Math.max(0, findings.length - confirmedFindings.length);
   const criticalConfirmedCount = confirmedFindings.filter(
     (finding) => finding.confirmed && ['critical', 'high'].includes(finding.severity)
@@ -691,7 +694,7 @@ export default function Dashboard() {
                         if (data.scanId) {
                           router.push(`/scans/${data.scanId}`);
                         } else {
-                          fetchDashboardData();
+                          refreshDashboardData();
                         }
                       } else {
                         const errData = await res.json().catch(() => null);

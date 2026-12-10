@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
@@ -43,6 +43,11 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { formatTargetDisplay } from '@/lib/utils/target-resolver';
 import { useToast } from '@/components/Toast';
+import {
+  useLivePolling,
+  isNonTerminalScanStatus,
+  type LivePollingFetchContext,
+} from '@/lib/hooks/useLivePolling';
 
 // Types
 interface ScanMeta {
@@ -153,7 +158,6 @@ export default function ScanConsolePage() {
   const [isLogsCleared, setIsLogsCleared] = useState(false);
   const terminalEndRef = useRef<HTMLDivElement>(null);
   const terminalContainerRef = useRef<HTMLDivElement>(null);
-  const isTerminalRef = useRef(false);
 
   // Live Counter
   const [durationText, setDurationText] = useState('00:00');
@@ -188,64 +192,92 @@ export default function ScanConsolePage() {
   }, []);
 
   // 3. Fetch full scan telemetry
-  const fetchScanData = async (isInitial = false) => {
-    if (!scanId) return;
-    let attempts = isInitial ? 3 : 1;
+  const fetchScanData = useCallback(
+    async ({ signal, isInitial }: LivePollingFetchContext) => {
+      if (!scanId || signal.aborted) return;
+      let attempts = isInitial ? 3 : 1;
 
-    while (attempts > 0) {
-      try {
-        const res = await fetch(`/api/scans/${scanId}`);
-        if (res.ok) {
-          const json = await res.json();
-          setData(json);
-          isTerminalRef.current = ['COMPLETED', 'FAILED', 'CANCELLED'].includes(
-            (json.scan?.status || '').toUpperCase()
-          );
-          if (isInitial && json.scan?.target_type === 'git') {
-            setActiveTab('findings');
+      const waitBeforeRetry = () =>
+        new Promise<void>((resolve) => {
+          if (signal.aborted) {
+            resolve();
+            return;
           }
-          setError(null);
-          if (isInitial) setLoading(false);
-          return;
-        }
-        if (res.status === 404 && attempts > 1) {
-          // Wait briefly in case scan record was just inserted
-          await new Promise((r) => setTimeout(r, 500));
-        } else if (!res.ok) {
-          throw new Error(res.status === 404 ? 'Scan not found' : 'Failed to load scan telemetry');
-        }
-      } catch (err: any) {
-        attempts--;
-        if (attempts <= 0) {
-          console.error('Error fetching scan details:', err);
-          if (isInitial) {
-            setError(err.message || 'Error fetching scan details');
+          const timer = setTimeout(() => {
+            signal.removeEventListener('abort', onAbort);
+            resolve();
+          }, 500);
+          const onAbort = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+          signal.addEventListener('abort', onAbort, { once: true });
+        });
+
+      while (attempts > 0) {
+        if (signal.aborted) return;
+        try {
+          const res = await fetch(`/api/scans/${scanId}`, { signal });
+          if (signal.aborted) return;
+          if (res.ok) {
+            const json = await res.json();
+            if (signal.aborted) return;
+            setData(json);
+            if (isInitial && json.scan?.target_type === 'git') {
+              setActiveTab('findings');
+            }
+            setError(null);
+            if (isInitial) setLoading(false);
+            return;
           }
-        } else {
-          await new Promise((r) => setTimeout(r, 500));
+          if (res.status === 404 && attempts > 1) {
+            // Wait briefly in case scan record was just inserted
+            attempts--;
+            await waitBeforeRetry();
+          } else if (!res.ok) {
+            throw new Error(res.status === 404 ? 'Scan not found' : 'Failed to load scan telemetry');
+          }
+        } catch (err: any) {
+          if (signal.aborted || err?.name === 'AbortError') {
+            return;
+          }
+          attempts--;
+          if (attempts <= 0) {
+            console.error('Error fetching scan details:', err);
+            if (isInitial) {
+              setError(err.message || 'Error fetching scan details');
+            }
+          } else {
+            await waitBeforeRetry();
+          }
+        } finally {
+          if (!signal.aborted && isInitial && attempts <= 0) setLoading(false);
         }
-      } finally {
-        if (isInitial && attempts <= 0) setLoading(false);
       }
-    }
-  };
+    },
+    [scanId]
+  );
 
-  // 4. Initial load & Supabase Realtime Subscription + 2-second fallback polling
+  const isScanActive = Boolean(data?.scan && isNonTerminalScanStatus(data.scan.status));
+
+  const {
+    refresh: refreshScanData,
+    triggerDebounced: triggerDebouncedScanRefresh,
+    handleRealtimeStatus,
+  } = useLivePolling({
+    fetcher: fetchScanData,
+    intervalMs: 2000,
+    isActive: isScanActive,
+    enabled: Boolean(scanId),
+    resetKey: scanId,
+    debounceMs: 500,
+    realtimeManaged: true,
+  });
+
+  // 4. Supabase Realtime Subscription with shared 500ms trailing debounce & status-gated fallback polling
   useEffect(() => {
     if (!scanId) return;
 
-    fetchScanData(true);
-
-    // Fallback polling every 2 seconds, stopped once the scan is terminal
-    const interval = setInterval(() => {
-      if (isTerminalRef.current) {
-        clearInterval(interval);
-        return;
-      }
-      fetchScanData(false);
-    }, 2000);
-
-    // Supabase Realtime Channel
     const supabase = createClient();
     const channel = supabase
       .channel(`scan_console_${scanId}`)
@@ -258,7 +290,7 @@ export default function ScanConsolePage() {
           filter: `scan_id=eq.${scanId}`,
         },
         () => {
-          fetchScanData(false);
+          triggerDebouncedScanRefresh();
         }
       )
       .on(
@@ -270,7 +302,7 @@ export default function ScanConsolePage() {
           filter: `id=eq.${scanId}`,
         },
         () => {
-          fetchScanData(false);
+          triggerDebouncedScanRefresh();
         }
       )
       .on(
@@ -282,7 +314,7 @@ export default function ScanConsolePage() {
           filter: `scan_id=eq.${scanId}`,
         },
         () => {
-          fetchScanData(false);
+          triggerDebouncedScanRefresh();
         }
       )
       .on(
@@ -294,7 +326,7 @@ export default function ScanConsolePage() {
           filter: `scan_id=eq.${scanId}`,
         },
         () => {
-          fetchScanData(false);
+          triggerDebouncedScanRefresh();
         }
       )
       .on(
@@ -306,16 +338,17 @@ export default function ScanConsolePage() {
           filter: `scan_id=eq.${scanId}`,
         },
         () => {
-          fetchScanData(false);
+          triggerDebouncedScanRefresh();
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        handleRealtimeStatus(status);
+      });
 
     return () => {
-      clearInterval(interval);
       supabase.removeChannel(channel);
     };
-  }, [scanId]);
+  }, [scanId, triggerDebouncedScanRefresh, handleRealtimeStatus]);
 
   // 5. Live Duration Timer
   useEffect(() => {
@@ -386,7 +419,7 @@ export default function ScanConsolePage() {
         body: JSON.stringify({ action: 'cancel' }),
       });
       if (res.ok) {
-        await fetchScanData(false);
+        await refreshScanData();
         setCancelModalOpen(false);
         toast({
           title: 'Scan cancelled',
@@ -701,7 +734,7 @@ export default function ScanConsolePage() {
             </p>
             <div className="mt-6 flex justify-center gap-3">
               <button
-                onClick={() => fetchScanData(true)}
+                onClick={() => refreshScanData({ isInitial: true })}
                 className="h-9 px-4 bg-card hover:bg-secondary text-foreground text-[13px] font-medium rounded-full border border-border transition-colors inline-flex items-center gap-2 cursor-pointer"
               >
                 <RefreshCw className="h-4 w-4" /> Retry Connection
@@ -987,7 +1020,7 @@ export default function ScanConsolePage() {
             {/* Header Action Buttons */}
             <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">
               <button
-                onClick={() => fetchScanData(false)}
+                onClick={() => refreshScanData()}
                 className="h-9 px-4 bg-card hover:bg-secondary text-foreground text-[12px] font-medium rounded-full border border-border transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-none"
                 title="Refresh scan state"
               >
