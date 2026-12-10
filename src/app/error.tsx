@@ -28,7 +28,7 @@ export default function Error({
         </span>
       </header>
 
-      <main className="flex flex-1 items-center justify-center py-12">
+      <div className="flex flex-1 items-center justify-center py-12">
         <div className="w-full max-w-lg rounded-[20px] border border-border bg-card p-8 text-center shadow-xs">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
             <AlertTriangle className="h-5 w-5" />
@@ -62,7 +62,7 @@ export default function Error({
             </Link>
           </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

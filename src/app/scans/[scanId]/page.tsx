@@ -42,6 +42,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { formatTargetDisplay } from '@/lib/utils/target-resolver';
+import { BreadcrumbNav } from '@/components/BreadcrumbNav';
 import { useToast } from '@/components/Toast';
 
 // Types
@@ -672,7 +673,7 @@ export default function ScanConsolePage() {
             <Activity className="h-5 w-5 text-primary animate-spin" />
           </div>
           <div className="text-center">
-            <h2 className="text-[15px] font-sans font-medium text-foreground">Connecting to Sentinel Console</h2>
+            <h1 className="text-[15px] font-sans font-medium text-foreground">Connecting to Sentinel Console</h1>
             <p className="text-[12px] text-muted-foreground mt-1 font-mono">Initializing event stream &amp; pipeline telemetry...</p>
           </div>
         </div>
@@ -695,7 +696,7 @@ export default function ScanConsolePage() {
             <div className="h-12 w-12 rounded-full bg-destructive/10 border border-destructive/20 flex items-center justify-center mx-auto mb-4">
               <AlertTriangle className="h-6 w-6 text-destructive" />
             </div>
-            <h2 className="text-[20px] font-sans font-medium text-foreground">Scan Not Found</h2>
+            <h1 className="text-[20px] font-sans font-medium text-foreground">Scan Not Found</h1>
             <p className="text-[13px] text-muted-foreground mt-2 max-w-md mx-auto leading-relaxed">
               {error || 'Unable to locate the active scan session. It may have expired or been removed.'}
             </p>
@@ -875,17 +876,14 @@ export default function ScanConsolePage() {
       <div className="border-b border-border bg-card">
         <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
           {/* Breadcrumbs */}
-          <div className="flex flex-wrap items-center gap-1.5 text-[12px] font-mono uppercase tracking-[0.08em] text-muted-foreground mb-4">
-            <Link href="/" className="hover:text-foreground transition-colors">
-              Dashboard
-            </Link>
-            <ChevronRight className="h-3 w-3 text-border" aria-hidden />
-            <Link href="/#scans" className="hover:text-foreground transition-colors">
-              Scans
-            </Link>
-            <ChevronRight className="h-3 w-3 text-border" aria-hidden />
-            <span className="text-foreground font-medium normal-case tracking-normal">{scan.id.slice(0, 12)}...</span>
-          </div>
+          <BreadcrumbNav
+            className="mb-4"
+            items={[
+              { label: 'Dashboard', href: '/' },
+              { label: 'Scans', href: '/#scans' },
+              { label: `${scan.id.slice(0, 12)}...` },
+            ]}
+          />
 
           {/* Main Console Header */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
