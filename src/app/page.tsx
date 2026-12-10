@@ -20,6 +20,16 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { resolveScanTarget } from '@/lib/utils/target-resolver';
 import { useToast } from '@/components/Toast';
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogDescription,
+  DialogPopup,
+  DialogPortal,
+  DialogTitle,
+  DialogViewport,
+} from '@/components/ui/dialog';
 
 interface ScanTarget {
   domain?: string;
@@ -68,6 +78,8 @@ export default function Dashboard() {
   const [findings, setFindings] = useState<Finding[]>([]);
   const [confirmedFindings, setConfirmedFindings] = useState<ConfirmedFinding[]>([]);
   const [scanModalOpen, setScanModalOpen] = useState(false);
+  const scanTargetInputRef = useRef<HTMLInputElement>(null);
+  const newScanTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [scanTarget, setScanTarget] = useState('');
   const [scanType, setScanType] = useState<'web' | 'git'>('web');
   const [scanLoading, setScanLoading] = useState(false);
@@ -223,7 +235,9 @@ export default function Dashboard() {
             <p className="mt-2 text-[14px] text-muted-foreground">Autonomous security posture and threat intelligence monitoring.</p>
           </div>
           <button 
-            onClick={() => {
+            type="button"
+            onClick={(event) => {
+              newScanTriggerRef.current = event.currentTarget;
               setScanTarget('');
               setScanError(null);
               setScanModalOpen(true);
@@ -581,157 +595,169 @@ export default function Dashboard() {
       </main>
 
       {/* Custom Scan Modal */}
-      {scanModalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="relative max-h-[calc(100vh-2rem)] w-full max-w-[440px] overflow-y-auto rounded-[16px] border border-border bg-card p-6 shadow-2xl shadow-black/10">
-            <button 
-              onClick={() => setScanModalOpen(false)}
-              className="absolute right-4 top-4 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+      <Dialog open={scanModalOpen} onOpenChange={setScanModalOpen}>
+        <DialogPortal>
+          <DialogBackdrop className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm" />
+          <DialogViewport className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <DialogPopup
+              initialFocus={scanTargetInputRef}
+              finalFocus={newScanTriggerRef}
+              className="relative max-h-[calc(100vh-2rem)] w-full max-w-[440px] overflow-y-auto rounded-[16px] border border-border bg-card p-6 shadow-2xl shadow-black/10"
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M18 6L6 18M6 6l12 12"/>
-              </svg>
-            </button>
-            
-            <h2 className="mb-1 pr-10 font-serif text-[20px] font-normal tracking-tight text-foreground">Initiate Security Assessment</h2>
-            <p className="mb-5 text-[13px] leading-relaxed text-muted-foreground">
-              {scanType === 'web' 
-                ? 'Launch automated reconnaissance, fingerprinting, and vulnerability scanning.' 
-                : 'Clone repository and execute TruffleHog to detect leaked API keys, tokens, and credentials.'}
-            </p>
-
-            {/* Target Type Selector */}
-            <div className="mb-5 grid grid-cols-2 gap-1 rounded-[10px] border border-border bg-secondary p-1">
-              <button
+              <DialogClose
                 type="button"
-                onClick={() => setScanType('web')}
-                className={`cursor-pointer rounded-[8px] py-2 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
-                  scanType === 'web'
-                    ? 'border border-border bg-card text-foreground shadow-sm'
-                    : 'border border-transparent text-muted-foreground hover:text-foreground'
-                }`}
+                aria-label="Close modal"
+                className="absolute right-4 top-4 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
               >
-                Web Application
-              </button>
-              <button
-                type="button"
-                onClick={() => setScanType('git')}
-                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-[8px] py-2 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
-                  scanType === 'git'
-                    ? 'border border-border bg-card text-foreground shadow-sm'
-                    : 'border border-transparent text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <span>GitHub Repo</span>
-                <span className="rounded-full border border-border bg-secondary px-1.5 py-0.5 font-mono text-[12px] leading-none text-muted-foreground">Secret</span>
-              </button>
-            </div>
-            
-            <div className="space-y-4">
-              <div>
-                <label className="block text-[13px] font-medium text-foreground mb-1.5">
-                  {scanType === 'web' ? 'Target Domain / URL' : 'Git Repository URL'}
-                </label>
-                <input 
-                  autoFocus
-                  type="text" 
-                  value={scanTarget}
-                  onChange={(e) => {
-                    setScanTarget(e.target.value);
-                    if (scanError) setScanError(null);
-                  }}
-                  placeholder={scanType === 'web' ? 'e.g. testphp.vulnweb.com or app.example.com' : 'e.g. https://github.com/org/repo.git'}
-                  className="h-10 w-full rounded-[8px] border border-border bg-secondary/50 px-3 text-[14px] text-foreground transition-all placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && scanTarget.trim() && !scanLoading) {
-                      document.getElementById('start-scan-btn')?.click();
-                    }
-                  }}
-                />
-              </div>
-
-              {scanError && (
-                <div className="flex items-center gap-2 rounded-[8px] border border-destructive/20 bg-destructive/10 p-3 text-[13px] text-destructive">
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />
-                  <span>{scanError}</span>
-                </div>
-              )}
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M18 6L6 18M6 6l12 12"/>
+                </svg>
+              </DialogClose>
               
-              <div className="flex justify-end space-x-3 pt-2">
-                <button 
-                  onClick={() => setScanModalOpen(false)}
-                  disabled={scanLoading}
-                  className="h-10 cursor-pointer rounded-full px-4 text-[14px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-50"
+              <DialogTitle className="mb-1 pr-10 font-serif text-[20px] font-normal tracking-tight text-foreground">
+                Initiate Security Assessment
+              </DialogTitle>
+              <DialogDescription className="mb-5 text-[13px] leading-relaxed text-muted-foreground">
+                {scanType === 'web' 
+                  ? 'Launch automated reconnaissance, fingerprinting, and vulnerability scanning.' 
+                  : 'Clone repository and execute TruffleHog to detect leaked API keys, tokens, and credentials.'}
+              </DialogDescription>
+
+              {/* Target Type Selector */}
+              <div className="mb-5 grid grid-cols-2 gap-1 rounded-[10px] border border-border bg-secondary p-1">
+                <button
+                  type="button"
+                  onClick={() => setScanType('web')}
+                  className={`cursor-pointer rounded-[8px] py-2 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
+                    scanType === 'web'
+                      ? 'border border-border bg-card text-foreground shadow-sm'
+                      : 'border border-transparent text-muted-foreground hover:text-foreground'
+                  }`}
                 >
-                  Cancel
+                  Web Application
                 </button>
-                <button 
-                  id="start-scan-btn"
-                  disabled={!scanTarget.trim() || scanLoading}
-                  onClick={async () => {
-                    setScanError(null);
-                    setScanLoading(true);
-                    try {
-                      const res = await fetch('/api/scans', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ 
-                          target: scanTarget.trim(),
-                          targetType: scanType
-                        })
-                      });
-                      if (res.ok) {
-                        const data = await res.json();
-                        setScanModalOpen(false);
-                        toast({
-                          title: 'Scan queued',
-                          description: 'Sentinel is starting the pipeline.',
-                          variant: 'success',
+                <button
+                  type="button"
+                  onClick={() => setScanType('git')}
+                  className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-[8px] py-2 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
+                    scanType === 'git'
+                      ? 'border border-border bg-card text-foreground shadow-sm'
+                      : 'border border-transparent text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <span>GitHub Repo</span>
+                  <span className="rounded-full border border-border bg-secondary px-1.5 py-0.5 font-mono text-[12px] leading-none text-muted-foreground">Secret</span>
+                </button>
+              </div>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-[13px] font-medium text-foreground mb-1.5">
+                    {scanType === 'web' ? 'Target Domain / URL' : 'Git Repository URL'}
+                  </label>
+                  <input 
+                    ref={scanTargetInputRef}
+                    type="text" 
+                    value={scanTarget}
+                    onChange={(e) => {
+                      setScanTarget(e.target.value);
+                      if (scanError) setScanError(null);
+                    }}
+                    placeholder={scanType === 'web' ? 'e.g. testphp.vulnweb.com or app.example.com' : 'e.g. https://github.com/org/repo.git'}
+                    className="h-10 w-full rounded-[8px] border border-border bg-secondary/50 px-3 text-[14px] text-foreground transition-all placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && scanTarget.trim() && !scanLoading) {
+                        document.getElementById('start-scan-btn')?.click();
+                      }
+                    }}
+                  />
+                </div>
+
+                {scanError && (
+                  <div className="flex items-center gap-2 rounded-[8px] border border-destructive/20 bg-destructive/10 p-3 text-[13px] text-destructive">
+                    <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />
+                    <span>{scanError}</span>
+                  </div>
+                )}
+                
+                <div className="flex justify-end space-x-3 pt-2">
+                  <button 
+                    type="button"
+                    onClick={() => setScanModalOpen(false)}
+                    disabled={scanLoading}
+                    className="h-10 cursor-pointer rounded-full px-4 text-[14px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button 
+                    id="start-scan-btn"
+                    type="button"
+                    disabled={!scanTarget.trim() || scanLoading}
+                    onClick={async () => {
+                      setScanError(null);
+                      setScanLoading(true);
+                      try {
+                        const res = await fetch('/api/scans', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ 
+                            target: scanTarget.trim(),
+                            targetType: scanType
+                          })
                         });
-                        if (data.scanId) {
-                          router.push(`/scans/${data.scanId}`);
+                        if (res.ok) {
+                          const data = await res.json();
+                          setScanModalOpen(false);
+                          toast({
+                            title: 'Scan queued',
+                            description: 'Sentinel is starting the pipeline.',
+                            variant: 'success',
+                          });
+                          if (data.scanId) {
+                            router.push(`/scans/${data.scanId}`);
+                          } else {
+                            fetchDashboardData();
+                          }
                         } else {
-                          fetchDashboardData();
+                          const errData = await res.json().catch(() => null);
+                          const message = errData?.error || "Failed to initiate scan.";
+                          setScanError(message);
+                          toast({
+                            title: 'Could not start scan',
+                            description: message,
+                            variant: 'error',
+                          });
                         }
-                      } else {
-                        const errData = await res.json().catch(() => null);
-                        const message = errData?.error || "Failed to initiate scan.";
-                        setScanError(message);
+                      } catch (e) {
+                        console.error(e);
+                        setScanError("Error initiating scan.");
                         toast({
                           title: 'Could not start scan',
-                          description: message,
+                          description: 'An unexpected error occurred. Please try again.',
                           variant: 'error',
                         });
+                      } finally {
+                        setScanLoading(false);
                       }
-                    } catch (e) {
-                      console.error(e);
-                      setScanError("Error initiating scan.");
-                      toast({
-                        title: 'Could not start scan',
-                        description: 'An unexpected error occurred. Please try again.',
-                        variant: 'error',
-                      });
-                    } finally {
-                      setScanLoading(false);
-                    }
-                  }}
-                  className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full bg-primary px-5 text-[14px] font-medium text-primary-foreground shadow-none transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-50"
-                >
-                  {scanLoading ? (
-                    <>
-                      <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-primary-foreground" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                      </svg>
-                      Starting...
-                    </>
-                  ) : scanType === 'git' ? 'Scan Repository Secrets' : 'Start Web Scan'}
-                </button>
+                    }}
+                    className="inline-flex h-10 cursor-pointer items-center justify-center rounded-full bg-primary px-5 text-[14px] font-medium text-primary-foreground shadow-none transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-50"
+                  >
+                    {scanLoading ? (
+                      <>
+                        <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-primary-foreground" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        Starting...
+                      </>
+                    ) : scanType === 'git' ? 'Scan Repository Secrets' : 'Start Web Scan'}
+                  </button>
+                </div>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
+            </DialogPopup>
+          </DialogViewport>
+        </DialogPortal>
+      </Dialog>
     </div>
   );
 }

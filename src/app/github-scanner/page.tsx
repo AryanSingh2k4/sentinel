@@ -38,6 +38,15 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { CustomDropdown } from '@/components/CustomDropdown';
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogPopup,
+  DialogPortal,
+  DialogTitle,
+  DialogViewport,
+} from '@/components/ui/dialog';
 import { formatTargetDisplay } from '@/lib/utils/target-resolver';
 
 interface SecretItem {
@@ -109,6 +118,7 @@ export default function GitHubScannerPage() {
   
   // UI Helpers
   const [selectedSecret, setSelectedSecret] = useState<SecretItem | null>(null);
+  const secretTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [revealedSecrets, setRevealedSecrets] = useState<Record<string, boolean>>({});
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
@@ -780,7 +790,11 @@ export default function GitHubScannerPage() {
                             <td className="px-5 py-4 text-right whitespace-nowrap">
                               <div className="flex items-center justify-end gap-1.5">
                                 <button
-                                  onClick={() => setSelectedSecret(secret)}
+                                  type="button"
+                                  onClick={(event) => {
+                                    secretTriggerRef.current = event.currentTarget;
+                                    setSelectedSecret(secret);
+                                  }}
                                   className="inline-flex items-center h-8 px-3 bg-card hover:bg-accent text-foreground rounded-[8px] text-[12px] font-medium border border-border hover:border-foreground/20 transition-colors cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
                                 >
                                   Inspect
@@ -957,187 +971,203 @@ export default function GitHubScannerPage() {
       </main>
 
       {/* Secret Detail Inspection Modal */}
-      {selectedSecret && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 animate-in fade-in duration-150">
-          <div className="relative w-full max-w-2xl bg-card border border-border rounded-[16px] shadow-[0_24px_64px_-24px_rgba(20,20,19,0.28)] overflow-hidden max-h-[90vh] flex flex-col">
-            
-            {/* Header */}
-            <div className="px-6 py-5 border-b border-border flex items-start justify-between gap-4 bg-card">
-              <div className="flex items-start gap-3">
-                <div className="h-9 w-9 shrink-0 rounded-[10px] bg-secondary border border-border flex items-center justify-center text-primary">
-                  <Key className="h-4 w-4" />
-                </div>
-                <div>
-                  <span className="block font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground mb-1">
-                    Finding detail
-                  </span>
-                  <h3 className="text-[17px] font-sans font-medium text-foreground tracking-tight leading-tight">
-                    {selectedSecret.detector} Secret Details
-                  </h3>
-                  <p className="text-[11px] text-muted-foreground font-mono mt-0.5">
-                    ID: {selectedSecret.id.substring(0, 16)}...
-                  </p>
-                </div>
-              </div>
-
-              <button
-                onClick={() => setSelectedSecret(null)}
-                aria-label="Close detail panel"
-                className="inline-flex items-center justify-center h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground rounded-[8px] hover:bg-secondary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            {/* Content Body */}
-            <div className="p-6 space-y-5 overflow-y-auto">
-              
-              {/* Status Banner */}
-              <div className={`p-4 rounded-[10px] border flex items-start gap-3 ${
-                selectedSecret.isFalsePositive
-                  ? 'bg-success/[0.06] border-success/25'
-                  : selectedSecret.verifiedLive
-                  ? 'bg-destructive/[0.06] border-destructive/25'
-                  : 'bg-warning/[0.06] border-warning/25'
-              }`}>
-                {selectedSecret.isFalsePositive ? (
-                  <CheckCircle2 className="h-5 w-5 text-success shrink-0 mt-0.5" />
-                ) : selectedSecret.verifiedLive ? (
-                  <AlertOctagon className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
-                ) : (
-                  <AlertTriangle className="h-5 w-5 text-warning shrink-0 mt-0.5" />
-                )}
-
-                <div>
-                  <div className="font-medium text-[14px] flex flex-wrap items-center gap-2 text-foreground">
-                    {selectedSecret.isFalsePositive
-                      ? 'AI Triaged as False Positive'
-                      : selectedSecret.verifiedLive
-                      ? 'CRITICAL: Verified Live Active Credential'
-                      : 'Pattern Match Detected'}
-                    <span className="text-[12px] font-mono px-2 py-0.5 rounded-full bg-card border border-border uppercase text-muted-foreground">
-                      Confidence: {selectedSecret.confidence}%
-                    </span>
-                  </div>
-                  <p className="text-[13px] text-muted-foreground mt-1 leading-relaxed">
-                    {selectedSecret.isFalsePositive
-                      ? 'Sentinel triaged this finding as non-exploitable or test data.'
-                      : selectedSecret.verifiedLive
-                      ? 'TruffleHog active verification sent an authenticated probe to the provider API and confirmed this secret is currently ACTIVE.'
-                      : 'Detected via cryptographic entropy and pattern signature. Recommended to audit immediately.'}
-                  </p>
-                </div>
-              </div>
-
-              {/* Metadata Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-3 bg-secondary border border-border rounded-[10px]">
-                  <span className="text-muted-foreground text-[11px] block font-mono uppercase tracking-[0.1em] mb-1">Repository</span>
-                  <span className="font-mono text-[12px] text-foreground break-all font-medium">{formatTargetDisplay(selectedSecret.repoTarget)}</span>
-                </div>
-
-                <div className="p-3 bg-secondary border border-border rounded-[10px]">
-                  <span className="text-muted-foreground text-[11px] block font-mono uppercase tracking-[0.1em] mb-1">File Path</span>
-                  <span className="font-mono text-[12px] text-foreground break-all font-medium">{selectedSecret.fileLocation}</span>
-                </div>
-
-                {selectedSecret.commit && (
-                  <div className="p-3 bg-secondary border border-border rounded-[10px]">
-                    <span className="text-muted-foreground text-[11px] block font-mono uppercase tracking-[0.1em] mb-1">Commit Hash</span>
-                    <span className="font-mono text-[12px] text-foreground">{selectedSecret.commit}</span>
-                  </div>
-                )}
-
-                {selectedSecret.author && (
-                  <div className="p-3 bg-secondary border border-border rounded-[10px]">
-                    <span className="text-muted-foreground text-[11px] block font-mono uppercase tracking-[0.1em] mb-1">Author / Committer</span>
-                    <span className="text-[12px] font-mono text-foreground font-medium">{selectedSecret.author}</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Secret Snippet */}
-              {selectedSecret.secretSnippet && (
-                <div>
-                  <label className="text-[10px] font-mono text-muted-foreground uppercase tracking-[0.14em] block mb-1.5">
-                    Redacted Secret Payload
-                  </label>
-                  <div className="rounded-[10px] border border-border bg-secondary overflow-hidden">
-                    <div className="flex items-center justify-between gap-3 px-3 py-2 border-b border-border">
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-                        <Lock className="h-3 w-3 text-destructive" />
-                        Sensitive · redacted
-                      </span>
-                      <button
-                        onClick={() => handleCopy(selectedSecret.secretSnippet || '', 'modal-snippet')}
-                        className="inline-flex items-center justify-center h-7 px-2.5 bg-card hover:bg-accent text-foreground border border-border rounded-[6px] font-mono text-[12px] transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
-                      >
-                        {copiedKey === 'modal-snippet' ? 'Copied' : 'Copy'}
-                      </button>
+      <Dialog
+        open={Boolean(selectedSecret)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setSelectedSecret(null);
+          }
+        }}
+      >
+        <DialogPortal>
+          <DialogBackdrop className="fixed inset-0 z-50 bg-black/50 animate-in fade-in duration-150" />
+          <DialogViewport className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <DialogPopup
+              finalFocus={secretTriggerRef}
+              className="relative w-full max-w-2xl bg-card border border-border rounded-[16px] shadow-[0_24px_64px_-24px_rgba(20,20,19,0.28)] overflow-hidden max-h-[90vh] flex flex-col"
+            >
+              {selectedSecret && (
+                <>
+                  {/* Header */}
+                  <div className="px-6 py-5 border-b border-border flex items-start justify-between gap-4 bg-card">
+                    <div className="flex items-start gap-3">
+                      <div className="h-9 w-9 shrink-0 rounded-[10px] bg-secondary border border-border flex items-center justify-center text-primary">
+                        <Key className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <span className="block font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground mb-1">
+                          Finding detail
+                        </span>
+                        <DialogTitle className="text-[17px] font-sans font-medium text-foreground tracking-tight leading-tight">
+                          {selectedSecret.detector} Secret Details
+                        </DialogTitle>
+                        <p className="text-[11px] text-muted-foreground font-mono mt-0.5">
+                          ID: {selectedSecret.id.substring(0, 16)}...
+                        </p>
+                      </div>
                     </div>
-                    <pre className="px-3 py-3 font-mono text-[12px] text-destructive whitespace-pre-wrap break-all leading-relaxed">
-                      {selectedSecret.secretSnippet}
-                    </pre>
+
+                    <DialogClose
+                      type="button"
+                      aria-label="Close detail panel"
+                      className="inline-flex items-center justify-center h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground rounded-[8px] hover:bg-secondary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </DialogClose>
                   </div>
-                </div>
+
+                  {/* Content Body */}
+                  <div className="p-6 space-y-5 overflow-y-auto">
+                    
+                    {/* Status Banner */}
+                    <div className={`p-4 rounded-[10px] border flex items-start gap-3 ${
+                      selectedSecret.isFalsePositive
+                        ? 'bg-success/[0.06] border-success/25'
+                        : selectedSecret.verifiedLive
+                        ? 'bg-destructive/[0.06] border-destructive/25'
+                        : 'bg-warning/[0.06] border-warning/25'
+                    }`}>
+                      {selectedSecret.isFalsePositive ? (
+                        <CheckCircle2 className="h-5 w-5 text-success shrink-0 mt-0.5" />
+                      ) : selectedSecret.verifiedLive ? (
+                        <AlertOctagon className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
+                      ) : (
+                        <AlertTriangle className="h-5 w-5 text-warning shrink-0 mt-0.5" />
+                      )}
+
+                      <div>
+                        <div className="font-medium text-[14px] flex flex-wrap items-center gap-2 text-foreground">
+                          {selectedSecret.isFalsePositive
+                            ? 'AI Triaged as False Positive'
+                            : selectedSecret.verifiedLive
+                            ? 'CRITICAL: Verified Live Active Credential'
+                            : 'Pattern Match Detected'}
+                          <span className="text-[12px] font-mono px-2 py-0.5 rounded-full bg-card border border-border uppercase text-muted-foreground">
+                            Confidence: {selectedSecret.confidence}%
+                          </span>
+                        </div>
+                        <p className="text-[13px] text-muted-foreground mt-1 leading-relaxed">
+                          {selectedSecret.isFalsePositive
+                            ? 'Sentinel triaged this finding as non-exploitable or test data.'
+                            : selectedSecret.verifiedLive
+                            ? 'TruffleHog active verification sent an authenticated probe to the provider API and confirmed this secret is currently ACTIVE.'
+                            : 'Detected via cryptographic entropy and pattern signature. Recommended to audit immediately.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Metadata Grid */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="p-3 bg-secondary border border-border rounded-[10px]">
+                        <span className="text-muted-foreground text-[11px] block font-mono uppercase tracking-[0.1em] mb-1">Repository</span>
+                        <span className="font-mono text-[12px] text-foreground break-all font-medium">{formatTargetDisplay(selectedSecret.repoTarget)}</span>
+                      </div>
+
+                      <div className="p-3 bg-secondary border border-border rounded-[10px]">
+                        <span className="text-muted-foreground text-[11px] block font-mono uppercase tracking-[0.1em] mb-1">File Path</span>
+                        <span className="font-mono text-[12px] text-foreground break-all font-medium">{selectedSecret.fileLocation}</span>
+                      </div>
+
+                      {selectedSecret.commit && (
+                        <div className="p-3 bg-secondary border border-border rounded-[10px]">
+                          <span className="text-muted-foreground text-[11px] block font-mono uppercase tracking-[0.1em] mb-1">Commit Hash</span>
+                          <span className="font-mono text-[12px] text-foreground">{selectedSecret.commit}</span>
+                        </div>
+                      )}
+
+                      {selectedSecret.author && (
+                        <div className="p-3 bg-secondary border border-border rounded-[10px]">
+                          <span className="text-muted-foreground text-[11px] block font-mono uppercase tracking-[0.1em] mb-1">Author / Committer</span>
+                          <span className="text-[12px] font-mono text-foreground font-medium">{selectedSecret.author}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Secret Snippet */}
+                    {selectedSecret.secretSnippet && (
+                      <div>
+                        <label className="text-[10px] font-mono text-muted-foreground uppercase tracking-[0.14em] block mb-1.5">
+                          Redacted Secret Payload
+                        </label>
+                        <div className="rounded-[10px] border border-border bg-secondary overflow-hidden">
+                          <div className="flex items-center justify-between gap-3 px-3 py-2 border-b border-border">
+                            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+                              <Lock className="h-3 w-3 text-destructive" />
+                              Sensitive · redacted
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopy(selectedSecret.secretSnippet || '', 'modal-snippet')}
+                              className="inline-flex items-center justify-center h-7 px-2.5 bg-card hover:bg-accent text-foreground border border-border rounded-[6px] font-mono text-[12px] transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                            >
+                              {copiedKey === 'modal-snippet' ? 'Copied' : 'Copy'}
+                            </button>
+                          </div>
+                          <pre className="px-3 py-3 font-mono text-[12px] text-destructive whitespace-pre-wrap break-all leading-relaxed">
+                            {selectedSecret.secretSnippet}
+                          </pre>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Raw Reasoning Log */}
+                    <div>
+                      <label className="text-[10px] font-mono text-muted-foreground uppercase tracking-[0.14em] block mb-1.5">
+                        TruffleHog & Agent Raw Log
+                      </label>
+                      <pre className="p-3 bg-secondary/60 border border-border rounded-[10px] font-mono text-[12px] text-muted-foreground whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">
+                        {selectedSecret.reasoning || 'No raw log recorded.'}
+                      </pre>
+                    </div>
+
+                    {/* Recommended Remediation Action */}
+                    <div className="p-4 bg-secondary border border-border rounded-[12px]">
+                      <span className="block font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground mb-2">
+                        Response playbook
+                      </span>
+                      <h4 className="text-[14px] font-medium text-foreground flex items-center gap-1.5 mb-2.5">
+                        <ShieldAlert className="h-4 w-4 text-primary" />
+                        Recommended Incident Response
+                      </h4>
+                      <ul className="text-[13px] text-muted-foreground space-y-2 list-disc list-inside leading-relaxed">
+                        <li><strong className="font-medium text-foreground">Revoke immediately:</strong> Disable the {selectedSecret.detector} key in the provider console to prevent unauthorized exploitation.</li>
+                        <li><strong className="font-medium text-foreground">Purge Git history:</strong> Use <code className="bg-card border border-border px-1.5 py-0.5 rounded-[4px] font-mono text-[12px] text-foreground">git-filter-repo</code> or <code className="bg-card border border-border px-1.5 py-0.5 rounded-[4px] font-mono text-[12px] text-foreground">bfg --delete-files</code> to scrub historical commits.</li>
+                        <li><strong className="font-medium text-foreground">Rotate & Inject:</strong> Generate a new secret and inject via secure environment variables or a Secret Manager.</li>
+                      </ul>
+                    </div>
+
+                  </div>
+
+                  {/* Footer */}
+                  <div className="px-6 py-4 border-t border-border bg-secondary flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-[12px] text-muted-foreground font-mono">
+                      Detected on {new Date(selectedSecret.createdAt).toLocaleDateString()}
+                    </span>
+
+                    <div className="flex items-center gap-2">
+                      <DialogClose
+                        type="button"
+                        className="inline-flex items-center justify-center h-9 px-4 bg-card hover:bg-accent text-foreground border border-border rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
+                      >
+                        Close
+                      </DialogClose>
+                      {selectedSecret.scanId && (
+                        <Link
+                          href={`/reports/${selectedSecret.scanId}`}
+                          className="inline-flex items-center justify-center h-9 px-4 bg-primary hover:bg-primary-hover text-primary-foreground rounded-[8px] text-[12px] font-medium transition-colors gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-secondary"
+                        >
+                          <span>View Audit Report</span>
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                </>
               )}
-
-              {/* Raw Reasoning Log */}
-              <div>
-                <label className="text-[10px] font-mono text-muted-foreground uppercase tracking-[0.14em] block mb-1.5">
-                  TruffleHog & Agent Raw Log
-                </label>
-                <pre className="p-3 bg-secondary/60 border border-border rounded-[10px] font-mono text-[12px] text-muted-foreground whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">
-                  {selectedSecret.reasoning || 'No raw log recorded.'}
-                </pre>
-              </div>
-
-              {/* Recommended Remediation Action */}
-              <div className="p-4 bg-secondary border border-border rounded-[12px]">
-                <span className="block font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground mb-2">
-                  Response playbook
-                </span>
-                <h4 className="text-[14px] font-medium text-foreground flex items-center gap-1.5 mb-2.5">
-                  <ShieldAlert className="h-4 w-4 text-primary" />
-                  Recommended Incident Response
-                </h4>
-                <ul className="text-[13px] text-muted-foreground space-y-2 list-disc list-inside leading-relaxed">
-                  <li><strong className="font-medium text-foreground">Revoke immediately:</strong> Disable the {selectedSecret.detector} key in the provider console to prevent unauthorized exploitation.</li>
-                  <li><strong className="font-medium text-foreground">Purge Git history:</strong> Use <code className="bg-card border border-border px-1.5 py-0.5 rounded-[4px] font-mono text-[12px] text-foreground">git-filter-repo</code> or <code className="bg-card border border-border px-1.5 py-0.5 rounded-[4px] font-mono text-[12px] text-foreground">bfg --delete-files</code> to scrub historical commits.</li>
-                  <li><strong className="font-medium text-foreground">Rotate & Inject:</strong> Generate a new secret and inject via secure environment variables or a Secret Manager.</li>
-                </ul>
-              </div>
-
-            </div>
-
-            {/* Footer */}
-            <div className="px-6 py-4 border-t border-border bg-secondary flex flex-wrap items-center justify-between gap-3">
-              <span className="text-[12px] text-muted-foreground font-mono">
-                Detected on {new Date(selectedSecret.createdAt).toLocaleDateString()}
-              </span>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setSelectedSecret(null)}
-                  className="inline-flex items-center justify-center h-9 px-4 bg-card hover:bg-accent text-foreground border border-border rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
-                >
-                  Close
-                </button>
-                {selectedSecret.scanId && (
-                  <Link
-                    href={`/reports/${selectedSecret.scanId}`}
-                    className="inline-flex items-center justify-center h-9 px-4 bg-primary hover:bg-primary-hover text-primary-foreground rounded-[8px] text-[12px] font-medium transition-colors gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-secondary"
-                  >
-                    <span>View Audit Report</span>
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </Link>
-                )}
-              </div>
-            </div>
-
-          </div>
-        </div>
-      )}
+            </DialogPopup>
+          </DialogViewport>
+        </DialogPortal>
+      </Dialog>
 
     </div>
   );

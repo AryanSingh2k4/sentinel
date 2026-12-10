@@ -17,6 +17,14 @@ import {
 import { SentinelMark } from '@/components/SentinelMark';
 import { SentinelLogo } from '@/components/SentinelLogo';
 import { ThemeSegmentedControl } from '@/components/theme-toggle';
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogPopup,
+  DialogPortal,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { createClient } from '@/lib/supabase/client';
 
 const NAV_ITEMS = [
@@ -263,61 +271,39 @@ export function Sidebar() {
     );
   }, [collapsed]);
 
-  useEffect(() => {
-    if (!mobileOpen) return;
-
-    const previousOverflow = document.body.style.overflow;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMobileOpen(false);
-    };
-
-    document.body.style.overflow = 'hidden';
-    document.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [mobileOpen]);
-
   return (
     <>
-      <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-card px-4 lg:hidden">
-        <Link href="/" className="flex items-center">
-          <SentinelLogo className="h-7 w-auto" />
-        </Link>
-        <button
-          type="button"
-          onClick={() => setMobileOpen(true)}
-          aria-label="Open navigation"
-          aria-expanded={mobileOpen}
-          aria-controls="app-sidebar"
-          className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:bg-accent"
-        >
-          <Menu className="h-4 w-4" />
-        </button>
-      </div>
+      <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
+        <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-card px-4 lg:hidden">
+          <Link href="/" className="flex items-center">
+            <SentinelLogo className="h-7 w-auto" />
+          </Link>
+          <DialogTrigger
+            type="button"
+            aria-label="Open navigation"
+            aria-expanded={mobileOpen}
+            aria-controls="app-sidebar"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:bg-accent"
+          >
+            <Menu className="h-4 w-4" />
+          </DialogTrigger>
+        </div>
 
-      {mobileOpen ? (
-        <div
-          className="fixed inset-0 z-40 bg-black/30 lg:hidden"
-          onClick={() => setMobileOpen(false)}
-          aria-hidden="true"
-        />
-      ) : null}
-
-      <aside
-        id="app-sidebar"
-        aria-label="Navigation"
-        className={`fixed inset-y-0 left-0 z-50 w-[280px] transform border-r border-border bg-card shadow-[18px_0_50px_-30px_rgba(26,25,23,0.5)] transition-transform duration-300 ease-out lg:hidden ${
-          mobileOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
-      >
-        <SidebarContent
-          onNavigate={() => setMobileOpen(false)}
-          onClose={() => setMobileOpen(false)}
-        />
-      </aside>
+        <DialogPortal>
+          <DialogBackdrop className="fixed inset-0 z-40 bg-black/30 lg:hidden" />
+          <DialogPopup
+            id="app-sidebar"
+            render={<aside />}
+            className="fixed inset-y-0 left-0 z-50 w-[280px] border-r border-border bg-card shadow-[18px_0_50px_-30px_rgba(26,25,23,0.5)] lg:hidden"
+          >
+            <DialogTitle className="sr-only">Navigation</DialogTitle>
+            <SidebarContent
+              onNavigate={() => setMobileOpen(false)}
+              onClose={() => setMobileOpen(false)}
+            />
+          </DialogPopup>
+        </DialogPortal>
+      </Dialog>
 
       <aside
         aria-label="Navigation"
