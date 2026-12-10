@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { 
@@ -39,6 +39,11 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { CustomDropdown } from '@/components/CustomDropdown';
 import { formatTargetDisplay } from '@/lib/utils/target-resolver';
+import {
+  useLivePolling,
+  isNonTerminalScanStatus,
+  type LivePollingFetchContext,
+} from '@/lib/hooks/useLivePolling';
 
 interface SecretItem {
   id: string;
@@ -136,12 +141,14 @@ export default function GitHubScannerPage() {
   }, []);
 
   // Fetch all Secret Telemetry from API
-  const fetchData = async (isManualRefresh = false) => {
-    if (isManualRefresh) setRefreshing(true);
+  const fetchData = useCallback(async ({ signal }: LivePollingFetchContext) => {
+    if (signal.aborted) return;
     try {
-      const res = await fetch('/api/secrets');
+      const res = await fetch('/api/secrets', { signal });
+      if (signal.aborted) return;
       if (res.ok) {
         const data = await res.json();
+        if (signal.aborted) return;
         setMetrics(data.metrics || {
           totalRepositoriesAudited: 0,
           verifiedActiveKeysCount: 0,
@@ -153,23 +160,27 @@ export default function GitHubScannerPage() {
         setScans(data.scans || []);
       }
     } catch (err: any) {
+      if (signal.aborted || err?.name === 'AbortError') return;
       console.error('Failed to fetch secret scanner telemetry:', err?.message || err);
     } finally {
-      setLoading(false);
-      if (isManualRefresh) setRefreshing(false);
+      if (!signal.aborted) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
-  };
-
-  useEffect(() => {
-    fetchData();
-
-    // Auto-refresh every 5s for active scan updates
-    const interval = setInterval(() => {
-      fetchData();
-    }, 5000);
-
-    return () => clearInterval(interval);
   }, []);
+
+  const hasActiveScans = useMemo(
+    () => scans.some((scan) => isNonTerminalScanStatus(scan.status)),
+    [scans]
+  );
+
+  const { refresh: refreshSecretData } = useLivePolling({
+    fetcher: fetchData,
+    intervalMs: 5000,
+    isActive: hasActiveScans,
+    realtimeManaged: false,
+  });
 
   // Start Secret Scan Handler
   const handleStartScan = async (e: React.FormEvent) => {
@@ -196,7 +207,7 @@ export default function GitHubScannerPage() {
           router.push(`/scans/${data.scanId}`);
         } else {
           setRepoUrl('');
-          fetchData();
+          refreshSecretData();
         }
       } else {
         const err = await res.json().catch(() => ({}));
