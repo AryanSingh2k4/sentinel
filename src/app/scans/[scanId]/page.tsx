@@ -159,6 +159,7 @@ export default function ScanConsolePage() {
 
   // Live Counter
   const [durationText, setDurationText] = useState('00:00');
+  const [refreshing, setRefreshing] = useState(false);
   const { toast } = useToast();
 
   // Discovery Tabs State
@@ -190,13 +191,13 @@ export default function ScanConsolePage() {
   }, []);
 
   // 3. Fetch full scan telemetry
-  const fetchScanData = async (isInitial = false) => {
-    if (!scanId) return;
+  const fetchScanData = async (isInitial = false): Promise<boolean> => {
+    if (!scanId) return false;
     let attempts = isInitial ? 3 : 1;
 
     while (attempts > 0) {
       try {
-        const res = await fetch(`/api/scans/${scanId}`);
+        const res = await fetch(`/api/scans/${scanId}`, { cache: 'no-store' });
         if (res.ok) {
           const json = await res.json();
           setData(json);
@@ -208,7 +209,7 @@ export default function ScanConsolePage() {
           }
           setError(null);
           if (isInitial) setLoading(false);
-          return;
+          return true;
         }
         if (res.status === 404 && attempts > 1) {
           // Wait briefly in case scan record was just inserted
@@ -230,6 +231,7 @@ export default function ScanConsolePage() {
         if (isInitial && attempts <= 0) setLoading(false);
       }
     }
+    return false;
   };
 
   // 4. Initial load & Supabase Realtime Subscription + 2-second fallback polling
@@ -406,7 +408,32 @@ export default function ScanConsolePage() {
     }
   };
 
-  // 8. Logout
+  // 8. Manual refresh handler
+  const handleRefresh = async () => {
+    if (refreshing) return;
+
+    setRefreshing(true);
+    try {
+      const ok = await fetchScanData(false);
+      if (ok) {
+        toast({
+          title: 'Scan refreshed',
+          description: 'Latest scan state loaded.',
+          variant: 'success',
+        });
+      } else {
+        toast({
+          title: 'Refresh failed',
+          description: 'Could not load the latest scan state. Check your connection and try again.',
+          variant: 'error',
+        });
+      }
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  // 9. Logout
   const handleLogout = async () => {
     const supabase = createClient();
     await supabase.auth.signOut();
@@ -727,55 +754,50 @@ export default function ScanConsolePage() {
   const isCancelled = scan.status?.toUpperCase() === 'CANCELLED';
   const isRunning = !isCompleted && !isFailed && !isCancelled;
 
-  const progressPercent = (() => {
-    const status = (scan.status || 'QUEUED').toUpperCase();
-    const webProgress: Record<string, number> = {
-      QUEUED: 5,
-      RECON: 20,
-      ATTACK: 45,
-      VALIDATION: 65,
-      PATCHING: 80,
-      PATCH: 80,
-      REPORTING: 92,
-      COMPLETED: 100,
-      FAILED: 100,
-      CANCELLED: 100,
-    };
-    const gitProgress: Record<string, number> = {
-      QUEUED: 5,
-      SECRETS: 20,
-      SECRET_SCAN: 20,
-      VALIDATION: 50,
-      PATCHING: 75,
-      PATCH: 75,
-      REPORTING: 90,
-      COMPLETED: 100,
-      FAILED: 100,
-      CANCELLED: 100,
-    };
-    return (scan.target_type === 'git' ? gitProgress : webProgress)[status] ?? 5;
-  })();
+  const pipelinePhases =
+    scan.target_type === 'git'
+      ? ['Audit', 'Validate', 'Patch', 'Report']
+      : ['Recon', 'Attack', 'Validate', 'Patch', 'Report'];
 
-  const elapsedSeconds = (() => {
-    const parts = durationText.split(':').map(Number);
-    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
-    if (parts.length === 2) return parts[0] * 60 + parts[1];
+  const phaseIndex = (() => {
+    const status = (scan.status || 'QUEUED').toUpperCase();
+    if (isCompleted) return pipelinePhases.length;
+    if (isFailed || isCancelled || status === 'QUEUED') return 0;
+
+    if (scan.target_type === 'git') {
+      if (status === 'SECRETS' || status === 'SECRET_SCAN') return 1;
+      if (status === 'VALIDATION') return 2;
+      if (status === 'PATCHING' || status === 'PATCH') return 3;
+      if (status === 'REPORTING' || status === 'REPORT') return 4;
+    } else {
+      if (status === 'RECON') return 1;
+      if (status === 'ATTACK') return 2;
+      if (status === 'VALIDATION') return 3;
+      if (status === 'PATCHING' || status === 'PATCH') return 4;
+      if (status === 'REPORTING' || status === 'REPORT') return 5;
+    }
     return 0;
   })();
 
-  const etaSeconds =
-    progressPercent > 5 && progressPercent < 100 && elapsedSeconds > 0
-      ? Math.max(
-          1,
-          Math.round((elapsedSeconds / progressPercent) * (100 - progressPercent))
-        )
-      : null;
-  const etaText =
-    etaSeconds !== null
-      ? etaSeconds >= 60
-        ? `${Math.floor(etaSeconds / 60)}m ${etaSeconds % 60}s`
-        : `${etaSeconds}s`
-      : null;
+  const phaseLabel = isCompleted
+    ? 'Completed'
+    : isFailed
+      ? 'Failed'
+      : isCancelled
+        ? 'Cancelled'
+        : phaseIndex > 0
+          ? `Phase ${phaseIndex}/${pipelinePhases.length} · ${pipelinePhases[phaseIndex - 1]}`
+          : 'Queued';
+
+  // This is a stage indicator, not a completion percentage. A stage is only
+  // considered complete once the pipeline has moved past it.
+  const completedPhasePercent =
+    isCompleted || isFailed || isCancelled
+      ? 100
+      : phaseIndex > 0
+        ? Math.round(((phaseIndex - 1) / pipelinePhases.length) * 100)
+        : 0;
+
   const progressColor = isFailed
     ? 'bg-destructive'
     : isCancelled
@@ -937,30 +959,28 @@ export default function ScanConsolePage() {
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-muted-foreground mt-2 font-mono">
                   <div className="flex items-center gap-1.5">
                     <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span>Duration</span>
+                    <span>Elapsed</span>
                     <span className="text-foreground font-medium tabular-nums">{durationText}</span>
                   </div>
                   <span className="text-border" aria-hidden>•</span>
-                  <div className="flex min-w-[170px] items-center gap-2">
+                  <div className="flex min-w-[230px] items-center gap-2">
                     <div
                       role="progressbar"
-                      aria-label="Scan progress"
+                      aria-label="Pipeline stage"
                       aria-valuemin={0}
                       aria-valuemax={100}
-                      aria-valuenow={progressPercent}
+                      aria-valuenow={completedPhasePercent}
+                      aria-valuetext={phaseLabel}
                       className="h-1.5 w-24 overflow-hidden rounded-full bg-secondary"
                     >
                       <div
                         className={`h-full rounded-full transition-[width] duration-500 ${progressColor}`}
-                        style={{ width: `${progressPercent}%` }}
+                        style={{ width: `${completedPhasePercent}%` }}
                       />
                     </div>
-                    <span className="text-foreground font-medium tabular-nums">
-                      {progressPercent}%
+                    <span className="text-foreground font-medium whitespace-nowrap">
+                      {phaseLabel}
                     </span>
-                    {isRunning && etaText ? (
-                      <span className="text-muted-foreground">~{etaText} left</span>
-                    ) : null}
                   </div>
                   <span className="text-border" aria-hidden>•</span>
                   <div>
@@ -991,13 +1011,15 @@ export default function ScanConsolePage() {
             {/* Header Action Buttons */}
             <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">
               <IconButton
-                label="Refresh scan state"
-                onClick={() => fetchScanData(false)}
-                className="h-9 px-3 sm:px-4 bg-card hover:bg-secondary text-foreground text-[12px] font-medium rounded-full border border-border transition-colors gap-1.5 shadow-none"
-                title="Refresh scan state"
+                label={refreshing ? 'Refreshing scan state…' : 'Refresh scan state'}
+                onClick={handleRefresh}
+                disabled={refreshing}
+                aria-busy={refreshing}
+                className="h-9 px-3 sm:px-4 bg-card hover:bg-secondary text-foreground text-[12px] font-medium rounded-full border border-border transition-colors gap-1.5 shadow-none disabled:cursor-not-allowed disabled:opacity-60"
+                title={refreshing ? 'Refreshing scan state…' : 'Refresh scan state'}
               >
-                <RefreshCw className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Refresh</span>
+                <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">{refreshing ? 'Refreshing…' : 'Refresh'}</span>
               </IconButton>
 
               {isRunning && (
@@ -1549,7 +1571,7 @@ export default function ScanConsolePage() {
                         {t.confidence !== null && t.confidence !== undefined && (
                           <div className="text-right shrink-0">
                             <span className="text-[12px] font-mono text-foreground font-medium tabular-nums">
-                              {Math.round(t.confidence * 100)}%
+                              {Math.min(100, Math.max(0, Math.round(t.confidence)))}%
                             </span>
                             <p className="text-[11px] text-muted-foreground uppercase tracking-wider">Confidence</p>
                           </div>
@@ -1639,7 +1661,7 @@ export default function ScanConsolePage() {
 
                             {item.confidence !== null && item.confidence !== undefined && (
                               <span className="text-[10px] font-mono text-muted-foreground tabular-nums shrink-0">
-                                {Math.round(item.confidence * 100)}% conf
+                                {Math.min(100, Math.max(0, Math.round(item.confidence)))}% conf
                               </span>
                             )}
                           </div>
