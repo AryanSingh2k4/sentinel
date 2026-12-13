@@ -5,6 +5,14 @@ import { resolveScanTarget } from '@/lib/utils/target-resolver';
 
 export const dynamic = 'force-dynamic';
 
+const REPORTS_CACHE_TTL_MS = 5_000;
+const REPORTS_CACHE_HEADERS = {
+  'Cache-Control': 'private, max-age=5, stale-while-revalidate=15',
+};
+
+let cachedReportsPayload: any = null;
+let cachedReportsAt = 0;
+
 export async function GET() {
   try {
     const supabase = await createClient();
@@ -12,6 +20,10 @@ export async function GET() {
 
     if (!user && process.env.NODE_ENV === 'production') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    if (cachedReportsPayload && Date.now() - cachedReportsAt < REPORTS_CACHE_TTL_MS) {
+      return NextResponse.json(cachedReportsPayload, { headers: REPORTS_CACHE_HEADERS });
     }
 
     // TODO: In production, filter by authenticated user's operator_id to prevent cross-user data leakage
@@ -31,7 +43,8 @@ export async function GET() {
           targets ( domain, base_url )
         )
       `)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(50);
 
     if (error) throw error;
 
@@ -58,7 +71,11 @@ export async function GET() {
       };
     });
 
-    return NextResponse.json({ reports: normalizedReports });
+    const payload = { reports: normalizedReports };
+    cachedReportsPayload = payload;
+    cachedReportsAt = Date.now();
+
+    return NextResponse.json(payload, { headers: REPORTS_CACHE_HEADERS });
   } catch (error: any) {
     console.error('Failed to list reports:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });

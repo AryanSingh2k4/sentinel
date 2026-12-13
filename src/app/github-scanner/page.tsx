@@ -81,22 +81,33 @@ interface Metrics {
   detectorBreakdown: Record<string, number>;
 }
 
+interface GitScannerData {
+  metrics: Metrics;
+  secrets: SecretItem[];
+  scans: ScanItem[];
+}
+
+const EMPTY_METRICS: Metrics = {
+  totalRepositoriesAudited: 0,
+  verifiedActiveKeysCount: 0,
+  totalSecretsCount: 0,
+  falsePositivesFilteredCount: 0,
+  detectorBreakdown: {},
+};
+
+let gitScannerCache: GitScannerData | null = null;
+
 export default function GitHubScannerPage() {
   const router = useRouter();
   const repoInputId = useId();
   const repoErrorId = useId();
+  const initialData = gitScannerCache;
   
   // Data States
-  const [metrics, setMetrics] = useState<Metrics>({
-    totalRepositoriesAudited: 0,
-    verifiedActiveKeysCount: 0,
-    totalSecretsCount: 0,
-    falsePositivesFilteredCount: 0,
-    detectorBreakdown: {},
-  });
-  const [secrets, setSecrets] = useState<SecretItem[]>([]);
-  const [scans, setScans] = useState<ScanItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [metrics, setMetrics] = useState<Metrics>(initialData?.metrics ?? EMPTY_METRICS);
+  const [secrets, setSecrets] = useState<SecretItem[]>(initialData?.secrets ?? []);
+  const [scans, setScans] = useState<ScanItem[]>(initialData?.scans ?? []);
+  const [loading, setLoading] = useState(!initialData);
   const [refreshing, setRefreshing] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
 
@@ -143,18 +154,18 @@ export default function GitHubScannerPage() {
   const fetchData = async (isManualRefresh = false) => {
     if (isManualRefresh) setRefreshing(true);
     try {
-      const res = await fetch('/api/secrets');
+      const res = await fetch('/api/secrets', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
-        setMetrics(data.metrics || {
-          totalRepositoriesAudited: 0,
-          verifiedActiveKeysCount: 0,
-          totalSecretsCount: 0,
-          falsePositivesFilteredCount: 0,
-          detectorBreakdown: {},
-        });
-        setSecrets(data.secrets || []);
-        setScans(data.scans || []);
+        const nextData: GitScannerData = {
+          metrics: data.metrics || EMPTY_METRICS,
+          secrets: data.secrets || [],
+          scans: data.scans || [],
+        };
+        gitScannerCache = nextData;
+        setMetrics(nextData.metrics);
+        setSecrets(nextData.secrets);
+        setScans(nextData.scans);
       }
     } catch (err: any) {
       console.error('Failed to fetch secret scanner telemetry:', err?.message || err);
@@ -167,10 +178,11 @@ export default function GitHubScannerPage() {
   useEffect(() => {
     fetchData();
 
-    // Auto-refresh every 5s for active scan updates
+    // Slower fallback poll; scans are long-running, so hammering the endpoint
+    // every 5s only adds load without making the UI meaningfully faster.
     const interval = setInterval(() => {
       fetchData();
-    }, 5000);
+    }, 15_000);
 
     return () => clearInterval(interval);
   }, []);
