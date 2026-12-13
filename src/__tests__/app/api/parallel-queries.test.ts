@@ -150,11 +150,18 @@ function mockAuthUser(user: { id: string } | null = { id: 'user-1' }) {
 
 describe('Parallelized Supabase API routes', () => {
   const originalEnv = process.env;
+  let mockNow = Date.now();
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockNow += 10_000;
+    jest.spyOn(Date, 'now').mockReturnValue(mockNow);
     process.env = { ...originalEnv, NODE_ENV: 'test', ENFORCE_AUTH: 'false' };
     mockAuthUser({ id: 'user-1' });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   afterAll(() => {

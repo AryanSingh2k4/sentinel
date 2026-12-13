@@ -238,14 +238,14 @@ export default function ScanConsolePage() {
 
     fetchScanData(true);
 
-    // Fallback polling every 2 seconds, stopped once the scan is terminal
+    // Realtime handles live updates; this is only a slower fallback.
     const interval = setInterval(() => {
       if (isTerminalRef.current) {
         clearInterval(interval);
         return;
       }
       fetchScanData(false);
-    }, 2000);
+    }, 5000);
 
     // Supabase Realtime Channel
     const supabase = createClient();
