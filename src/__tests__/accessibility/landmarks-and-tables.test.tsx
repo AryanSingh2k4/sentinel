@@ -245,7 +245,7 @@ describe('Route landmarks, heading hierarchy, and semantic tables', () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
-        scans: [{ id: '12345678-aaaa-bbbb-cccc-1234567890ab', status: 'COMPLETED', target: 'example.com' }],
+        recentScans: [{ id: '12345678-aaaa-bbbb-cccc-1234567890ab', status: 'COMPLETED', target: 'example.com' }],
         technologies: [{ id: 'tech-12345678', technology: 'Next.js', confidence: 98 }],
         findings: [{ id: 'find-12345678', title: 'XSS', severity: 'high', reasoning: 'Reflected' }],
         confirmedFindings: [
@@ -256,6 +256,15 @@ describe('Route landmarks, heading hierarchy, and semantic tables', () => {
             candidate_findings: { title: 'XSS' },
           },
         ],
+        counts: {
+          activeScans: 0,
+          criticalFindings: 1,
+          pendingReviews: 0,
+          verifiedIssues: 1,
+          totalScans: 1,
+          totalTechnologies: 1,
+          totalFindings: 1,
+        },
       }),
     }) as jest.Mock;
 
