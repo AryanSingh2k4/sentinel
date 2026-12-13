@@ -64,20 +64,59 @@ interface ConfirmedFinding {
   } | null;
 }
 
+interface DashboardCounts {
+  activeScans: number;
+  criticalFindings: number;
+  pendingReviews: number;
+  verifiedIssues: number;
+  totalScans: number;
+  totalTechnologies: number;
+  totalFindings: number;
+}
+
+interface DashboardSummary {
+  counts: DashboardCounts;
+  recentScans: Scan[];
+  technologies: TechFinding[];
+  findings: Finding[];
+  confirmedFindings: ConfirmedFinding[];
+}
+
+const EMPTY_COUNTS: DashboardCounts = {
+  activeScans: 0,
+  criticalFindings: 0,
+  pendingReviews: 0,
+  verifiedIssues: 0,
+  totalScans: 0,
+  totalTechnologies: 0,
+  totalFindings: 0,
+};
+
+let dashboardSummaryCache: { data: DashboardSummary; cachedAt: number } | null = null;
+
 export default function Dashboard() {
+  const initialSummary = dashboardSummaryCache?.data;
+
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [scans, setScans] = useState<Scan[]>([]);
-  const [techFindings, setTechFindings] = useState<TechFinding[]>([]);
-  const [findings, setFindings] = useState<Finding[]>([]);
-  const [confirmedFindings, setConfirmedFindings] = useState<ConfirmedFinding[]>([]);
+  const [scans, setScans] = useState<Scan[]>(initialSummary?.recentScans ?? []);
+  const [techFindings, setTechFindings] = useState<TechFinding[]>(
+    initialSummary?.technologies ?? []
+  );
+  const [findings, setFindings] = useState<Finding[]>(initialSummary?.findings ?? []);
+  const [confirmedFindings, setConfirmedFindings] = useState<ConfirmedFinding[]>(
+    initialSummary?.confirmedFindings ?? []
+  );
+  const [counts, setCounts] = useState<DashboardCounts>(
+    initialSummary?.counts ?? EMPTY_COUNTS
+  );
   const [scanModalOpen, setScanModalOpen] = useState(false);
   const [scanTarget, setScanTarget] = useState('');
   const [scanType, setScanType] = useState<'web' | 'git'>('web');
   const [scanLoading, setScanLoading] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
   const [showAllTech, setShowAllTech] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!initialSummary);
   const { toast } = useToast();
   const router = useRouter();
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -102,36 +141,34 @@ export default function Dashboard() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const activeScanStatuses = new Set([
-    'QUEUED',
-    'RECON',
-    'ATTACK',
-    'SECRETS',
-    'VALIDATION',
-    'PATCHING',
-    'PATCH',
-    'REPORTING',
-  ]);
-  const activeScanCount = scans.filter((scan) =>
-    activeScanStatuses.has((scan.status || '').toUpperCase())
-  ).length;
+  const {
+    activeScans: activeScanCount,
+    criticalFindings: criticalConfirmedCount,
+    pendingReviews: pendingReviewCount,
+    verifiedIssues: verifiedCount,
+    totalScans,
+    totalTechnologies,
+    totalFindings,
+  } = counts;
 
   const fetchDashboardData = useCallback(async ({ signal }: LivePollingFetchContext) => {
     if (signal.aborted) return;
     try {
-      const res = await fetch('/api/dashboard', { signal });
+      const res = await fetch('/api/dashboard/summary', { cache: 'no-store', signal });
       if (signal.aborted) return;
       if (res.ok) {
-        const data = await res.json();
+        const data: DashboardSummary = await res.json();
         if (signal.aborted) return;
-        if (data.scans) setScans(data.scans);
-        if (data.technologies) setTechFindings(data.technologies);
-        if (data.findings) setFindings(data.findings);
-        if (data.confirmedFindings) setConfirmedFindings(data.confirmedFindings);
+        dashboardSummaryCache = { data, cachedAt: Date.now() };
+        setScans(data.recentScans || []);
+        setTechFindings(data.technologies || []);
+        setFindings(data.findings || []);
+        setConfirmedFindings(data.confirmedFindings || []);
+        setCounts(data.counts || EMPTY_COUNTS);
       }
     } catch (err: any) {
       if (signal.aborted || err?.name === 'AbortError') return;
-      console.error("Failed to fetch dashboard data", err);
+      console.error('Failed to fetch dashboard data', err);
     } finally {
       if (!signal.aborted) {
         setIsLoading(false);
@@ -203,12 +240,6 @@ export default function Dashboard() {
     router.push('/login');
     router.refresh();
   };
-
-  const pendingReviewCount = Math.max(0, findings.length - confirmedFindings.length);
-  const criticalConfirmedCount = confirmedFindings.filter(
-    (finding) => finding.confirmed && ['critical', 'high'].includes(finding.severity)
-  ).length;
-  const verifiedCount = confirmedFindings.filter((finding) => finding.confirmed).length;
 
   return (
     <div className="min-h-screen w-full min-w-0 max-w-full overflow-x-hidden bg-background font-sans text-foreground transition-colors duration-150">
@@ -309,7 +340,7 @@ export default function Dashboard() {
           <div className="min-w-0 max-w-full overflow-hidden rounded-[16px] border border-border bg-card">
             <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
               <h3 className="font-serif text-[18px] font-normal tracking-tight text-foreground">Recent Scans</h3>
-              <span className="font-mono text-[12px] tabular-nums text-muted-foreground">{scans.length} total</span>
+              <span className="font-mono text-[12px] tabular-nums text-muted-foreground">{totalScans} total</span>
             </div>
             <div className="min-w-0 max-w-full overflow-x-auto">
               <table className="w-full min-w-[560px] text-left text-[13px]">
@@ -388,7 +419,7 @@ export default function Dashboard() {
           <div className="min-w-0 max-w-full overflow-hidden rounded-[16px] border border-border bg-card">
             <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
               <h3 className="font-serif text-[18px] font-normal tracking-tight text-foreground">Discovered Technologies</h3>
-              <span className="font-mono text-[12px] tabular-nums text-muted-foreground">{techFindings.length} discovered</span>
+              <span className="font-mono text-[12px] tabular-nums text-muted-foreground">{totalTechnologies} discovered</span>
             </div>
             <div className="min-w-0 max-w-full overflow-x-auto">
               <table className="w-full min-w-[560px] text-left text-[13px]">
@@ -435,7 +466,7 @@ export default function Dashboard() {
                           onClick={() => setShowAllTech(!showAllTech)}
                           className="inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] px-2 py-1 text-[12px] font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                         >
-                          {showAllTech ? 'Show Less' : `Show All (${techFindings.length})`}
+                          {showAllTech ? 'Show Less' : `Show latest ${techFindings.length}`}
                           <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showAllTech ? 'rotate-180' : ''}`} />
                         </button>
                       </td>
@@ -452,7 +483,7 @@ export default function Dashboard() {
         <div className="min-w-0 max-w-full overflow-hidden rounded-[16px] border border-border bg-card">
           <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
             <h3 className="font-serif text-[18px] font-normal tracking-tight text-foreground">Candidate Findings (Nuclei Engine)</h3>
-            <span className="shrink-0 font-mono text-[12px] tabular-nums text-muted-foreground">{findings.length} results</span>
+            <span className="shrink-0 font-mono text-[12px] tabular-nums text-muted-foreground">{totalFindings} results</span>
           </div>
           <div className="min-w-0 max-w-full overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-[13px]">

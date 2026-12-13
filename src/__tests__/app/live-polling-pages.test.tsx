@@ -245,14 +245,32 @@ describe('Live polling integration across Sentinel monitoring pages', () => {
 
   describe('/ (Dashboard)', () => {
     const idlePayload = {
-      scans: [{ id: 's1', status: 'COMPLETED', target: 'https://example.com' }],
+      counts: {
+        activeScans: 0,
+        criticalFindings: 0,
+        pendingReviews: 0,
+        verifiedIssues: 0,
+        totalScans: 1,
+        totalTechnologies: 0,
+        totalFindings: 0,
+      },
+      recentScans: [{ id: 's1', status: 'COMPLETED', target: 'https://example.com' }],
       technologies: [],
       findings: [],
       confirmedFindings: [],
     };
 
     const activePayload = {
-      scans: [{ id: 's2', status: 'RECON', target: 'https://example.com' }],
+      counts: {
+        activeScans: 1,
+        criticalFindings: 0,
+        pendingReviews: 0,
+        verifiedIssues: 0,
+        totalScans: 1,
+        totalTechnologies: 0,
+        totalFindings: 0,
+      },
+      recentScans: [{ id: 's2', status: 'RECON', target: 'https://example.com' }],
       technologies: [],
       findings: [],
       confirmedFindings: [],

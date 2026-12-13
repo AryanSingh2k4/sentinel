@@ -84,20 +84,31 @@ interface Metrics {
   detectorBreakdown: Record<string, number>;
 }
 
+interface GitScannerData {
+  metrics: Metrics;
+  secrets: SecretItem[];
+  scans: ScanItem[];
+}
+
+const EMPTY_METRICS: Metrics = {
+  totalRepositoriesAudited: 0,
+  verifiedActiveKeysCount: 0,
+  totalSecretsCount: 0,
+  falsePositivesFilteredCount: 0,
+  detectorBreakdown: {},
+};
+
+let gitScannerCache: GitScannerData | null = null;
+
 export default function GitHubScannerPage() {
   const router = useRouter();
+  const initialData = gitScannerCache;
   
   // Data States
-  const [metrics, setMetrics] = useState<Metrics>({
-    totalRepositoriesAudited: 0,
-    verifiedActiveKeysCount: 0,
-    totalSecretsCount: 0,
-    falsePositivesFilteredCount: 0,
-    detectorBreakdown: {},
-  });
-  const [secrets, setSecrets] = useState<SecretItem[]>([]);
-  const [scans, setScans] = useState<ScanItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [metrics, setMetrics] = useState<Metrics>(initialData?.metrics ?? EMPTY_METRICS);
+  const [secrets, setSecrets] = useState<SecretItem[]>(initialData?.secrets ?? []);
+  const [scans, setScans] = useState<ScanItem[]>(initialData?.scans ?? []);
+  const [loading, setLoading] = useState(!initialData);
   const [refreshing, setRefreshing] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
 
@@ -144,20 +155,20 @@ export default function GitHubScannerPage() {
   const fetchData = useCallback(async ({ signal }: LivePollingFetchContext) => {
     if (signal.aborted) return;
     try {
-      const res = await fetch('/api/secrets', { signal });
+      const res = await fetch('/api/secrets', { cache: 'no-store', signal });
       if (signal.aborted) return;
       if (res.ok) {
         const data = await res.json();
         if (signal.aborted) return;
-        setMetrics(data.metrics || {
-          totalRepositoriesAudited: 0,
-          verifiedActiveKeysCount: 0,
-          totalSecretsCount: 0,
-          falsePositivesFilteredCount: 0,
-          detectorBreakdown: {},
-        });
-        setSecrets(data.secrets || []);
-        setScans(data.scans || []);
+        const nextData: GitScannerData = {
+          metrics: data.metrics || EMPTY_METRICS,
+          secrets: data.secrets || [],
+          scans: data.scans || [],
+        };
+        gitScannerCache = nextData;
+        setMetrics(nextData.metrics);
+        setSecrets(nextData.secrets);
+        setScans(nextData.scans);
       }
     } catch (err: any) {
       if (signal.aborted || err?.name === 'AbortError') return;

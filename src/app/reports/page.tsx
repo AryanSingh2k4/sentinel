@@ -36,21 +36,30 @@ interface ReportListItem {
   } | null;
 }
 
+let reportsCache: ReportListItem[] | null = null;
+
 export default function ReportsListPage() {
-  const [reports, setReports] = useState<ReportListItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [reports, setReports] = useState<ReportListItem[]>(reportsCache ?? []);
+  const [loading, setLoading] = useState(!reportsCache);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchReports() {
+      const hadCache = Boolean(reportsCache);
+
       try {
-        setLoading(true);
-        const res = await fetch('/api/reports');
+        if (!hadCache) setLoading(true);
+        const res = await fetch('/api/reports', { cache: 'no-store' });
         if (!res.ok) throw new Error('Failed to fetch reports');
         const data = await res.json();
-        setReports(data.reports || []);
+        const nextReports: ReportListItem[] = data.reports || [];
+        reportsCache = nextReports;
+        setReports(nextReports);
+        setError(null);
       } catch (err: any) {
-        setError(err.message || 'Error loading reports');
+        if (!hadCache) {
+          setError(err.message || 'Error loading reports');
+        }
       } finally {
         setLoading(false);
       }
