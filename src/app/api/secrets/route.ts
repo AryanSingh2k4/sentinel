@@ -2,6 +2,14 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { resolveScanTarget, isPlaceholder, parseGitTarget } from '@/lib/utils/target-resolver';
 
+const SECRETS_CACHE_TTL_MS = 5_000;
+const SECRETS_CACHE_MAX_ENTRIES = 200;
+const SECRETS_CACHE_HEADERS = {
+  'Cache-Control': 'private, max-age=3, stale-while-revalidate=10',
+};
+
+const cachedSecretsByUser = new Map<string, { payload: any; cachedAt: number }>();
+
 export const dynamic = 'force-dynamic';
 
 function formatDuration(startedAt: string | null, completedAt: string | null): string {
@@ -146,55 +154,61 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // 1. Fetch scans with target relationships scoped by RLS
-    const { data: scans, error: scansError } = await supabase
-      .from('scans')
-      .select(`
-        id,
-        status,
-        started_at,
-        completed_at,
-        targets (
+    const now = Date.now();
+    const cachedEntry = cachedSecretsByUser.get(user.id);
+    if (cachedEntry && now - cachedEntry.cachedAt < SECRETS_CACHE_TTL_MS) {
+      return NextResponse.json(cachedEntry.payload, { headers: SECRETS_CACHE_HEADERS });
+    }
+
+    // 1-3. Fetch scans and findings in parallel, scoped by RLS.
+    const [scansResult, candidateResult, confirmedResult] = await Promise.all([
+      supabase
+        .from('scans')
+        .select(`
           id,
-          domain,
-          base_url
-        )
-      `)
-      .order('started_at', { ascending: false });
+          status,
+          started_at,
+          completed_at,
+          targets (
+            id,
+            domain,
+            base_url
+          )
+        `)
+        .order('started_at', { ascending: false }),
+      supabase
+        .from('candidate_findings')
+        .select(`
+          id,
+          scan_id,
+          title,
+          severity,
+          confidence,
+          reasoning,
+          created_at
+        `)
+        .order('created_at', { ascending: false })
+        .limit(1000),
+      supabase
+        .from('confirmed_findings')
+        .select(`
+          id,
+          candidate_finding_id,
+          severity,
+          confirmed,
+          created_at
+        `)
+        .order('created_at', { ascending: false })
+        .limit(1000),
+    ]);
 
-    if (scansError) throw scansError;
+    if (scansResult.error) throw scansResult.error;
+    if (candidateResult.error) throw candidateResult.error;
+    if (confirmedResult.error) throw confirmedResult.error;
 
-    // 2. Fetch candidate findings scoped by RLS
-    const { data: candidateFindings, error: candidateError } = await supabase
-      .from('candidate_findings')
-      .select(`
-        id,
-        scan_id,
-        title,
-        severity,
-        confidence,
-        reasoning,
-        created_at
-      `)
-      .order('created_at', { ascending: false })
-      .limit(1000);
-
-    if (candidateError) throw candidateError;
-
-    // 3. Fetch confirmed findings scoped by RLS
-    const { data: confirmedFindings, error: confirmedError } = await supabase
-      .from('confirmed_findings')
-      .select(`
-        id,
-        candidate_finding_id,
-        severity,
-        confirmed,
-        created_at
-      `)
-      .order('created_at', { ascending: false })
-      .limit(1000);
-
-    if (confirmedError) throw confirmedError;
+    const scans = scansResult.data;
+    const candidateFindings = candidateResult.data;
+    const confirmedFindings = confirmedResult.data;
 
     // Build scan map for quick lookups
     const scanMap = new Map<string, any>();
@@ -309,7 +323,7 @@ export async function GET() {
       };
     });
 
-    return NextResponse.json({
+    const payload = {
       metrics: {
         totalRepositoriesAudited,
         verifiedActiveKeysCount,
@@ -319,7 +333,17 @@ export async function GET() {
       },
       secrets: secretsInventory,
       scans: scanHistory,
-    });
+    };
+
+    if (cachedSecretsByUser.size >= SECRETS_CACHE_MAX_ENTRIES) {
+      const oldestKey = cachedSecretsByUser.keys().next().value;
+      if (oldestKey !== undefined) {
+        cachedSecretsByUser.delete(oldestKey);
+      }
+    }
+    cachedSecretsByUser.set(user.id, { payload, cachedAt: Date.now() });
+
+    return NextResponse.json(payload, { headers: SECRETS_CACHE_HEADERS });
   } catch (error: any) {
     console.error('Secret Scanner API error:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
