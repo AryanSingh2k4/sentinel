@@ -74,28 +74,50 @@ interface DashboardTotals {
   confirmedFindingsTotal: number;
 }
 
+interface DashboardData {
+  scans: Scan[];
+  technologies: TechFinding[];
+  findings: Finding[];
+  confirmedFindings: ConfirmedFinding[];
+  metrics: DashboardMetrics | null;
+  totals: DashboardTotals | null;
+}
+
+let dashboardDataCache: { data: DashboardData; cachedAt: number } | null = null;
+
 export default function Dashboard() {
+  const initialData = dashboardDataCache?.data;
+
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [scans, setScans] = useState<Scan[]>([]);
-  const [techFindings, setTechFindings] = useState<TechFinding[]>([]);
-  const [findings, setFindings] = useState<Finding[]>([]);
-  const [confirmedFindings, setConfirmedFindings] = useState<ConfirmedFinding[]>([]);
-  const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
-  const [totals, setTotals] = useState<DashboardTotals | null>(null);
+  const [scans, setScans] = useState<Scan[]>(initialData?.scans ?? []);
+  const [techFindings, setTechFindings] = useState<TechFinding[]>(
+    initialData?.technologies ?? []
+  );
+  const [findings, setFindings] = useState<Finding[]>(initialData?.findings ?? []);
+  const [confirmedFindings, setConfirmedFindings] = useState<ConfirmedFinding[]>(
+    initialData?.confirmedFindings ?? []
+  );
+  const [metrics, setMetrics] = useState<DashboardMetrics | null>(
+    initialData?.metrics ?? null
+  );
+  const [totals, setTotals] = useState<DashboardTotals | null>(
+    initialData?.totals ?? null
+  );
   const [scanModalOpen, setScanModalOpen] = useState(false);
   const [scanTarget, setScanTarget] = useState('');
   const [scanType, setScanType] = useState<'web' | 'git'>('web');
   const [scanLoading, setScanLoading] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
   const [showAllTech, setShowAllTech] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!initialData);
   const { toast } = useToast();
   const router = useRouter();
   const dropdownRef = useRef<HTMLDivElement>(null);
   const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const showAllTechRef = useRef(false);
   const fetchRequestIdRef = useRef(0);
+  const dashboardFetchInFlight = useRef(false);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -118,25 +140,50 @@ export default function Dashboard() {
   }, []);
 
   const fetchDashboardData = async (includeAllTechOverride?: boolean) => {
+    if (includeAllTechOverride === undefined && dashboardFetchInFlight.current) {
+      return;
+    }
+
     const requestId = ++fetchRequestIdRef.current;
     const includeAllTech = includeAllTechOverride ?? showAllTechRef.current;
     const endpoint = includeAllTech ? '/api/dashboard?includeAllTech=true' : '/api/dashboard';
 
+    dashboardFetchInFlight.current = true;
     try {
       const res = await fetch(endpoint);
       if (res.ok && requestId === fetchRequestIdRef.current) {
         const data = await res.json();
-        if (data.scans) setScans(data.scans);
-        if (data.technologies) setTechFindings(data.technologies);
-        if (data.findings) setFindings(data.findings);
-        if (data.confirmedFindings) setConfirmedFindings(data.confirmedFindings);
-        if (data.metrics) setMetrics(data.metrics);
-        if (data.totals) setTotals(data.totals);
+        const nextScans: Scan[] = data.scans || [];
+        const nextTechnologies: TechFinding[] = data.technologies || [];
+        const nextFindings: Finding[] = data.findings || [];
+        const nextConfirmedFindings: ConfirmedFinding[] = data.confirmedFindings || [];
+        const nextMetrics: DashboardMetrics | null = data.metrics ?? null;
+        const nextTotals: DashboardTotals | null = data.totals ?? null;
+
+        dashboardDataCache = {
+          data: {
+            scans: nextScans,
+            technologies: nextTechnologies,
+            findings: nextFindings,
+            confirmedFindings: nextConfirmedFindings,
+            metrics: nextMetrics,
+            totals: nextTotals,
+          },
+          cachedAt: Date.now(),
+        };
+
+        if (data.scans) setScans(nextScans);
+        if (data.technologies) setTechFindings(nextTechnologies);
+        if (data.findings) setFindings(nextFindings);
+        if (data.confirmedFindings) setConfirmedFindings(nextConfirmedFindings);
+        if (data.metrics) setMetrics(nextMetrics);
+        if (data.totals) setTotals(nextTotals);
       }
     } catch (err) {
-      console.error("Failed to fetch dashboard data", err);
+      console.error('Failed to fetch dashboard data', err);
     } finally {
       if (requestId === fetchRequestIdRef.current) {
+        dashboardFetchInFlight.current = false;
         setIsLoading(false);
       }
     }
@@ -153,10 +200,10 @@ export default function Dashboard() {
   useEffect(() => {
     fetchDashboardData();
 
-    // Set up polling interval to keep dashboard fresh every 3 seconds
+    // Realtime handles most updates; keep a slower fallback poll.
     const interval = setInterval(() => {
       fetchDashboardData();
-    }, 3000);
+    }, 10_000);
 
     const debouncedFetch = () => {
       if (debounceTimeoutRef.current) {

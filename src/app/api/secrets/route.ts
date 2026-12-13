@@ -3,6 +3,14 @@ import { supabaseAdmin } from '@/lib/agents/base';
 import { createClient } from '@/lib/supabase/server';
 import { resolveScanTarget, isPlaceholder, parseGitTarget } from '@/lib/utils/target-resolver';
 
+const SECRETS_CACHE_TTL_MS = 5_000;
+const SECRETS_CACHE_HEADERS = {
+  'Cache-Control': 'private, max-age=3, stale-while-revalidate=10',
+};
+
+let cachedSecretsPayload: any = null;
+let cachedSecretsAt = 0;
+
 export const dynamic = 'force-dynamic';
 
 function formatDuration(startedAt: string | null, completedAt: string | null): string {
@@ -148,55 +156,59 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // 1. Fetch all scans with target relationships
-    const { data: scans, error: scansError } = await supabaseAdmin
-      .from('scans')
-      .select(`
-        id,
-        status,
-        started_at,
-        completed_at,
-        targets (
+    if (cachedSecretsPayload && Date.now() - cachedSecretsAt < SECRETS_CACHE_TTL_MS) {
+      return NextResponse.json(cachedSecretsPayload, { headers: SECRETS_CACHE_HEADERS });
+    }
+
+    // 1-3. Fetch scans and findings in parallel; these do not depend on each other.
+    const [scansResult, candidateResult, confirmedResult] = await Promise.all([
+      supabaseAdmin
+        .from('scans')
+        .select(`
           id,
-          domain,
-          base_url
-        )
-      `)
-      .order('started_at', { ascending: false });
+          status,
+          started_at,
+          completed_at,
+          targets (
+            id,
+            domain,
+            base_url
+          )
+        `)
+        .order('started_at', { ascending: false }),
+      supabaseAdmin
+        .from('candidate_findings')
+        .select(`
+          id,
+          scan_id,
+          title,
+          severity,
+          confidence,
+          reasoning,
+          created_at
+        `)
+        .order('created_at', { ascending: false })
+        .limit(1000),
+      supabaseAdmin
+        .from('confirmed_findings')
+        .select(`
+          id,
+          candidate_finding_id,
+          severity,
+          confirmed,
+          created_at
+        `)
+        .order('created_at', { ascending: false })
+        .limit(1000),
+    ]);
 
-    if (scansError) throw scansError;
+    if (scansResult.error) throw scansResult.error;
+    if (candidateResult.error) throw candidateResult.error;
+    if (confirmedResult.error) throw confirmedResult.error;
 
-    // 2. Fetch candidate findings
-    const { data: candidateFindings, error: candidateError } = await supabaseAdmin
-      .from('candidate_findings')
-      .select(`
-        id,
-        scan_id,
-        title,
-        severity,
-        confidence,
-        reasoning,
-        created_at
-      `)
-      .order('created_at', { ascending: false })
-      .limit(1000);
-
-    if (candidateError) throw candidateError;
-
-    // 3. Fetch confirmed findings
-    const { data: confirmedFindings, error: confirmedError } = await supabaseAdmin
-      .from('confirmed_findings')
-      .select(`
-        id,
-        candidate_finding_id,
-        severity,
-        confirmed,
-        created_at
-      `)
-      .order('created_at', { ascending: false })
-      .limit(1000);
-
-    if (confirmedError) throw confirmedError;
+    const scans = scansResult.data;
+    const candidateFindings = candidateResult.data;
+    const confirmedFindings = confirmedResult.data;
 
     // Build scan map for quick lookups
     const scanMap = new Map<string, any>();
@@ -311,7 +323,7 @@ export async function GET() {
       };
     });
 
-    return NextResponse.json({
+    const payload = {
       metrics: {
         totalRepositoriesAudited,
         verifiedActiveKeysCount,
@@ -321,7 +333,12 @@ export async function GET() {
       },
       secrets: secretsInventory,
       scans: scanHistory,
-    });
+    };
+
+    cachedSecretsPayload = payload;
+    cachedSecretsAt = Date.now();
+
+    return NextResponse.json(payload, { headers: SECRETS_CACHE_HEADERS });
   } catch (error: any) {
     console.error('Secret Scanner API error:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
